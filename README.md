@@ -20,18 +20,18 @@ O sistema faz isso sem mudar a forma de trabalhar: **quem decide horário e polt
 |---|---|---|
 | **Hoje** | Enfermeiro de triagem | Escolher a poltrona de quem vem hoje, cadastrar walk-in, ajustar horário |
 | **Salão** | Técnicos e enfermeiros (tablet) | Tocar na poltrona e registrar a etapa: punção (já com a pré-QT) → QT → retirada → higienização |
-| **Farmácia** | Farmácia | Ver quem foi puncionado, marcar o preparo do QT e avisar que está pronto |
+| **Farmácia** | Farmácia (computador ou tablet) | Ver quem foi puncionado, marcar o preparo do QT e avisar que está pronto |
 | **Agenda** | Triagem / agendamento | Ver os próximos dias, marcar horário, confirmar presença, agendar quem precisa de nova data |
 | **Relatório** | Farmacêutica / coordenação | Tempo de cada paciente, previsto → real, e a média por protocolo |
 
-Mais a **⚙ Configuração** (pacientes, poltronas, tempos dos protocolos, escala e auditoria), usada na implantação e quando algo muda.
+Mais a **⚙ Configuração** (pacientes e os tempos de cada um, poltronas, escala e auditoria), usada na implantação e quando algo muda.
 
 ### Como um dia funciona
 
 1. **Agenda** — dias antes, cada paciente tem data e horário. Na véspera, a equipe liga e marca a confirmação.
 2. **Hoje** — no dia, quem chega aparece em *Aguardando poltrona*; a triagem escolhe a poltrona. Walk-in entra pelo botão **+ Walk-in**.
-3. **Salão** — a cada etapa, o técnico ou enfermeiro toca na poltrona e registra. O horário é gravado na hora. Depois da retirada, a mesma janela agenda a próxima sessão.
-4. **Farmácia** — a punção aparece na hora na tela da farmácia, que marca **Preparar** e depois **Pronto**; o Salão vê o selo *QT pronto*.
+3. **Salão** — a cada etapa, o técnico ou enfermeiro toca na poltrona e registra. O horário é gravado na hora. A punção já inclui a pré-QT (o técnico faz as duas numa ação). Depois da retirada, a mesma janela agenda a próxima sessão.
+4. **Farmácia** — em até 30 segundos a punção aparece na tela da farmácia, que marca **Preparar** e depois **Pronto**; o Salão passa a mostrar o selo *QT pronto* na poltrona.
 5. **Relatório** — no fim do dia, o tempo de cada paciente em cada etapa, com o desvio em relação ao previsto (ex.: previsto 4h, real 5h, dos quais +30 min entre a punção e a QT, 25 deles esperando a farmácia).
 
 Guia completo para os operadores: [`docs/uso.md`](docs/uso.md).
@@ -61,7 +61,7 @@ uv run python backup.py && git pull && uv sync
 # depois reinicie o servidor
 ```
 
-O banco é preservado; colunas novas são criadas sozinhas. Veja [`docs/instalacao.md` §11](docs/instalacao.md#11-atualizar-uma-instalação-existente) — inclui o que muda para quem usa na atualização de novembro/2026.
+O banco é preservado; colunas novas são criadas sozinhas. Veja [`docs/instalacao.md` §11](docs/instalacao.md#11-atualizar-uma-instalação-existente) — inclui o que muda para quem usa em cada atualização de novembro/2026.
 
 ---
 
@@ -101,7 +101,7 @@ docs/
   lgpd.md                        obrigações LGPD
   migrar-postgres.md             migração opcional para PostgreSQL
   mapeamento-protocolos-cor.md   protocolos → faixa de duração da QT
-  mapeamento-premed-duracao.md   pré-medicação → tempo
+  mapeamento-premed-duracao.md   pré-medicação → tempo da punção até a QT
   modelagem-problema.md          (histórico) modelagem do scheduler automático
   estado-da-arte-scheduling.md   (pesquisa) literatura sobre agendamento de quimioterapia
 ```
@@ -114,6 +114,8 @@ docs/
 
 - Login simples, com senha compartilhada — adequado ao fluxo do setor, não substitui controle de acesso institucional.
 - Não há importação de planilha: a carga inicial é digitada em Configuração → Pacientes.
+- Salão e Farmácia **não pedem senha**, para não atrasar o atendimento: qualquer aparelho da rede do hospital que abrir esses endereços vê os nomes dos pacientes do dia.
+- Salão e Farmácia se atualizam **recarregando a página a cada 30 segundos** — não é instantâneo.
 - Rode com **um único processo** (sem `--workers`): parâmetros ficam em memória e são recarregados do banco a cada alteração.
 - SQLite basta para o volume de um centro ambulatorial; a migração para PostgreSQL está em [`docs/migrar-postgres.md`](docs/migrar-postgres.md).
 
@@ -123,8 +125,7 @@ docs/
 
 - **Setembro/2026** — primeira versão, com um **scheduler automático** que montava o dia a partir da escala da equipe (heurística Heijunka + DBR; modelagem em `docs/modelagem-problema.md`). Validado em simulação presencial com a equipe.
 - **Novembro/2026** — com o sistema em uso real, a equipe precisou de liberdade para escolher horário e poltrona; o algoritmo impunha o dia e travava a operação. O sistema passou a ser de **gestão e medição**: a equipe decide, o sistema registra e mede. O algoritmo continua em `scheduler.py`, desligado das telas — pode voltar como sugestão quando houver dados reais suficientes para calibrá-lo.
-
-- **Dezembro/2026** — a pedido da farmácia: punção e pré-QT viram uma etapa só, com um tempo só até a QT, e entra a tela **Farmácia**, que mostra quem foi puncionado e avisa o salão quando o QT está pronto. O Relatório passa a medir também a farmácia.
+- **Fim de novembro/2026** — a pedido da farmácia: punção e pré-QT viram uma etapa só, com um tempo só até a QT, e entra a tela **Farmácia**, que mostra quem foi puncionado e avisa o salão quando o QT está pronto. O Relatório passa a medir também a farmácia.
 
 A lição ficou registrada: primeiro registrar e medir; otimizar só depois, com dados.
 

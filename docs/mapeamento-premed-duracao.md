@@ -1,6 +1,6 @@
 # Mapeamento Pré-med → Duração (t_pre[p])
 
-> **Uso atual (dez/2026):** punção e pré-QT são uma etapa só (a farmácia confirmou: o técnico faz numa ação). O previsto do Relatório usa um tempo só, **da punção até a QT**, por faixa: Z = 10, A = 25, B = 45, C = 100 min (a pré-med abaixo + os 10 min de intervalo até a QT, já somados; `TEMPO_PUNCAO` em `app.py`). A faixa de cada protocolo continua a desta tabela; a equipe ajusta no cadastro do paciente. O restante do documento é a modelagem original.
+> **Uso atual (fim de nov/2026):** punção e pré-QT são uma etapa só (a farmácia confirmou: o técnico faz numa ação). O previsto do Relatório usa um tempo só, **da punção até a QT**, por faixa: Z = 10, A = 25, B = 45, C = 100 min (a pré-med abaixo + os 10 min de intervalo até a QT, já somados; `TEMPO_PUNCAO` em `app.py`). A faixa de cada protocolo continua a desta tabela; a equipe ajusta no cadastro do paciente. O restante do documento é a modelagem original.
 
 > **O que é este documento.** Lookup table para `t_pre[p]` no algoritmo de sequenciamento.
 > Mapeia os principais protocolos à duração estimada de pré-medicação (tempo sentado na

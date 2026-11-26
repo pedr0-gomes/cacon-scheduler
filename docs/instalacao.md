@@ -214,7 +214,7 @@ Esta versão troca o agendamento automático pela gestão manual. **Nenhum dado 
 - **Relatório:** mostra o tempo de cada paciente, previsto → real, por etapa. Para funcionar, o Salão precisa registrar punção, QT e retirada.
 - Guia completo: [`uso.md`](uso.md).
 
-### Atualização de dezembro/2026 — o que muda para quem usa
+### Atualização do fim de novembro/2026 (Farmácia) — o que muda para quem usa
 
 A pedido da farmácia. **Nenhum dado se perde.**
 
