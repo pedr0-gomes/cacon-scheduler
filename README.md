@@ -14,12 +14,13 @@ O sistema faz isso sem mudar a forma de trabalhar: **quem decide horário e polt
 
 ---
 
-## As quatro telas
+## As cinco telas
 
 | Tela | Quem usa | Para quê |
 |---|---|---|
 | **Hoje** | Enfermeiro de triagem | Escolher a poltrona de quem vem hoje, cadastrar walk-in, ajustar horário |
-| **Salão** | Técnicos e enfermeiros (tablet) | Tocar na poltrona e registrar a etapa: punção → pré-QT → QT → retirada → higienização |
+| **Salão** | Técnicos e enfermeiros (tablet) | Tocar na poltrona e registrar a etapa: punção (já com a pré-QT) → QT → retirada → higienização |
+| **Farmácia** | Farmácia | Ver quem foi puncionado, marcar o preparo do QT e avisar que está pronto |
 | **Agenda** | Triagem / agendamento | Ver os próximos dias, marcar horário, confirmar presença, agendar quem precisa de nova data |
 | **Relatório** | Farmacêutica / coordenação | Tempo de cada paciente, previsto → real, e a média por protocolo |
 
@@ -30,7 +31,8 @@ Mais a **⚙ Configuração** (pacientes, poltronas, tempos dos protocolos, esca
 1. **Agenda** — dias antes, cada paciente tem data e horário. Na véspera, a equipe liga e marca a confirmação.
 2. **Hoje** — no dia, quem chega aparece em *Aguardando poltrona*; a triagem escolhe a poltrona. Walk-in entra pelo botão **+ Walk-in**.
 3. **Salão** — a cada etapa, o técnico ou enfermeiro toca na poltrona e registra. O horário é gravado na hora. Depois da retirada, a mesma janela agenda a próxima sessão.
-4. **Relatório** — no fim do dia, o tempo de cada paciente em cada etapa, com o desvio em relação ao previsto (ex.: previsto 4h, real 5h, dos quais +30 min na pré-QT).
+4. **Farmácia** — a punção aparece na hora na tela da farmácia, que marca **Preparar** e depois **Pronto**; o Salão vê o selo *QT pronto*.
+5. **Relatório** — no fim do dia, o tempo de cada paciente em cada etapa, com o desvio em relação ao previsto (ex.: previsto 4h, real 5h, dos quais +30 min entre a punção e a QT, 25 deles esperando a farmácia).
 
 Guia completo para os operadores: [`docs/uso.md`](docs/uso.md).
 
@@ -46,7 +48,7 @@ uv sync
 uv run uvicorn app:app --host 0.0.0.0 --port 8001
 ```
 
-Acesse `http://<IP-do-servidor>:8001` de qualquer computador ou tablet da rede. O **Salão** não pede senha (tablet compartilhado); as outras telas pedem a senha do `config.py`.
+Acesse `http://<IP-do-servidor>:8001` de qualquer computador ou tablet da rede. O **Salão** e a **Farmácia** não pedem senha (tela fixa no setor); as outras telas pedem a senha do `config.py`.
 
 Para experimentar com dados fictícios: `uv run python seed.py`.
 
@@ -67,11 +69,11 @@ O banco é preservado; colunas novas são criadas sozinhas. Veja [`docs/instalac
 
 Tudo pela tela **Configuração**, sem mexer no código:
 
-1. **Parâmetros** — número de poltronas (SUS, convênio, hematologia) e os tempos de cada etapa, que formam o **previsto** do relatório.
-2. **Pacientes** — carga inicial de quem já está em tratamento, a partir das fichas (com os ciclos já feitos e, se souber, o horário da próxima sessão).
+1. **Parâmetros** — número de poltronas (SUS, convênio, hematologia) e o tempo de saída do paciente.
+2. **Pacientes** — carga inicial de quem já está em tratamento, a partir das fichas (com os ciclos já feitos e, se souber, o horário da próxima sessão). Os tempos de cada paciente (punção até a QT e QT) formam o **previsto** do relatório.
 3. **Escala da equipe** — opcional; é só registro e não limita nada.
 
-Com algumas semanas de uso, a tabela *Média por protocolo* do Relatório mostra quanto cada protocolo leva de verdade. Ajuste os tempos em Parâmetros (ou no cadastro do paciente) para o previsto ficar perto do real.
+Com algumas semanas de uso, a tabela *Média por protocolo* do Relatório mostra quanto cada protocolo leva de verdade. Ajuste os tempos no cadastro do paciente para o previsto ficar perto do real.
 
 ---
 
@@ -91,8 +93,8 @@ scheduler.py    tempos por protocolo, poltronas e parâmetros; também contém o
 backup.py       cópia do banco com rotação dos últimos 30
 seed.py         dados fictícios de demonstração
 config.py       senha e secret (não versionado — copie de config.example.py)
-templates/      telas: agenda.html = Hoje, painel.html = Salão, lista.html = Agenda,
-                relatorio.html, config_*.html = Configuração
+templates/      telas: agenda.html = Hoje, painel.html = Salão, farmacia.html = Farmácia,
+                lista.html = Agenda, relatorio.html, config_*.html = Configuração
 docs/
   uso.md                         guia dos operadores
   instalacao.md                  instalação, backup, serviço, atualização
@@ -121,6 +123,8 @@ docs/
 
 - **Setembro/2026** — primeira versão, com um **scheduler automático** que montava o dia a partir da escala da equipe (heurística Heijunka + DBR; modelagem em `docs/modelagem-problema.md`). Validado em simulação presencial com a equipe.
 - **Novembro/2026** — com o sistema em uso real, a equipe precisou de liberdade para escolher horário e poltrona; o algoritmo impunha o dia e travava a operação. O sistema passou a ser de **gestão e medição**: a equipe decide, o sistema registra e mede. O algoritmo continua em `scheduler.py`, desligado das telas — pode voltar como sugestão quando houver dados reais suficientes para calibrá-lo.
+
+- **Dezembro/2026** — a pedido da farmácia: punção e pré-QT viram uma etapa só, com um tempo só até a QT, e entra a tela **Farmácia**, que mostra quem foi puncionado e avisa o salão quando o QT está pronto. O Relatório passa a medir também a farmácia.
 
 A lição ficou registrada: primeiro registrar e medir; otimizar só depois, com dados.
 

@@ -1,10 +1,10 @@
 # Guia de uso — CACON
 
-Este documento é para os operadores do sistema. Público: enfermeiro de triagem, farmacêutica, profissional do agendamento, técnicos de enfermagem.
+Este documento é para os operadores do sistema. Público: enfermeiro de triagem, farmacêutica e equipe da farmácia, profissional do agendamento, técnicos de enfermagem.
 
 ---
 
-## As quatro telas do dia a dia
+## As cinco telas do dia a dia
 
 O menu tem só o que se usa todo dia:
 
@@ -12,6 +12,7 @@ O menu tem só o que se usa todo dia:
 |---|---|---|---|
 | **Hoje** | `/` | Enfermeiro de triagem | Escolher a poltrona de quem vem hoje, cadastrar walk-in, ajustar horário |
 | **Salão** | `/painel` | Técnicos e enfermeiros do salão | Registrar as etapas de cada paciente |
+| **Farmácia** | `/farmacia` | Farmácia | Ver quem foi puncionado, marcar o preparo do QT e avisar que está pronto |
 | **Agenda** | `/lista` | Triagem / agendamento | Ver os próximos dias, marcar horário, confirmar presença, agendar quem está esperando |
 | **Relatório** | `/relatorio` | Farmacêutica / coordenação | Previsto × real, no fim do expediente |
 
@@ -23,7 +24,7 @@ O menu tem só o que se usa todo dia:
 
 ## Login
 
-O Salão (`/painel`) **não exige login** — decisão deliberada para não criar atrito no tablet compartilhado. As outras telas pedem a senha definida em `config.py` (`SENHA_TRIAGEM`).
+O Salão (`/painel`) e a Farmácia (`/farmacia`) **não exigem login** — decisão deliberada para não criar atrito no tablet ou computador fixo do setor. Por isso, qualquer aparelho da rede do hospital que abrir esses endereços vê os nomes dos pacientes do dia. As outras telas pedem a senha definida em `config.py` (`SENHA_TRIAGEM`).
 
 ---
 
@@ -49,7 +50,7 @@ O horário é o que foi marcado. Se o paciente precisa chegar antes por causa da
 3. Se dois pacientes ficarem na mesma poltrona em horários que se cruzam, aparece **⚠ mesma poltrona que…**. É só um aviso: o sistema não impede
 4. **Poltronas agora** mostra cada poltrona com o paciente e a situação — ajuda a escolher uma poltrona livre
 
-**Situação** (as mesmas palavras aparecem no Salão): Aguardando punção → Puncionado → Em pré-QT → Em QT → Limpar poltrona → Concluído.
+**Situação** (as mesmas palavras aparecem no Salão): Aguardando punção → Puncionado → Em QT → Limpar poltrona → Concluído. A punção já inclui a pré-QT: o técnico faz as duas numa ação só.
 
 O paciente só aparece no Salão depois de ter horário **e** poltrona.
 
@@ -60,7 +61,7 @@ Clique em **+ Walk-in**. Nome e protocolo são obrigatórios; horário, poltrona
 | Campo | Obrigatório | Notas |
 |---|---|---|
 | Nome do paciente | Sim | |
-| Protocolo | Sim | Escolha da lista ou "Outro protocolo..." para protocolo fora da lista. Os tempos de pré-QT e QT viram o **previsto** do relatório |
+| Protocolo | Sim | Escolha da lista ou "Outro protocolo..." para protocolo fora da lista. Os tempos de punção (até a QT) e de QT viram o **previsto** do relatório |
 | Horário e poltrona | Não | Se ficarem vazios, o paciente vai para **Aguardando poltrona** |
 | Total de ciclos | Recomendado | Usado para saber quando o tratamento termina |
 | Ciclos já feitos | Se já estava em tratamento | Só vale para paciente novo no sistema; sem ele a contagem começa do zero. Para quem já tem cadastro, corrija em Configuração → Pacientes → Editar |
@@ -71,18 +72,43 @@ Clique em **+ Walk-in**. Nome e protocolo são obrigatórios; horário, poltrona
 
 O walk-in entra no dia de hoje.
 
-**Protocolo fora da lista:** escolha "Outro protocolo (digitar)", informe o nome e a duração aproximada; em **Mais dados** ajuste a pré-QT e os minutos de QT. Esses valores dão o tempo previsto.
+**Protocolo fora da lista:** escolha "Outro protocolo (digitar)", informe o nome e a duração aproximada; em **Mais dados** ajuste **Punção até a QT** e os minutos de QT. Esses valores dão o tempo previsto.
+
+**Punção até a QT** é o tempo entre puncionar e começar a QT, e depende da pré-medicação: sem pré-QT 10 min · pré-QT curta 25 min · padrão 45 min · longa, com hidratação, 100 min. O sistema já sugere pelo protocolo.
 
 ---
 
 ## Salão — registrar as etapas
 
 1. Botão **Salão** (`/painel`), em qualquer navegador da rede local — não pede senha. Todas as poltronas cabem na tela
-2. Cada poltrona mostra o número, o primeiro nome e a situação (ou "chega 07:45" para quem ainda não foi puncionado). A barra embaixo é o tempo já passado em relação ao previsto
-3. **Toque na poltrona** e use o botão grande para registrar a próxima etapa (Punção, Pré-QT, QT, Retirada, Higienização). O horário é registrado na hora
-4. Errou o toque? Na mesma janela, clique em **desfazer** ao lado da etapa
-5. **Intercorrência:** escreva no campo da janela e clique em **Salvar anotação**. Aparece no Relatório
-6. **Agendar a próxima sessão:** depois da retirada, a janela mostra data (já sugerida) e horário. Quem não for agendado aqui aparece em **Precisam de nova data**, na Agenda
+2. Cada poltrona mostra o número, o primeiro nome e a situação (ou "chega 07:45" para quem ainda não foi puncionado). A barra embaixo é o tempo já passado em relação ao previsto. O selo verde **QT pronto** aparece quando a farmácia avisou que o QT daquele paciente está pronto
+3. **Toque na poltrona** e use o botão grande para registrar a próxima etapa: **Punção** (já com a pré-QT) → **QT** → **Retirada** → **Higienização**. O horário é registrado na hora. A punção é o aviso para a farmácia começar a preparar o QT
+4. A QT pode ser registrada mesmo sem o selo QT pronto: o selo é só um aviso
+5. Errou o toque? Na mesma janela, clique em **desfazer** ao lado da etapa
+6. **Intercorrência:** escreva no campo da janela e clique em **Salvar anotação**. Aparece no Relatório
+7. **Agendar a próxima sessão:** depois da retirada, a janela mostra data (já sugerida) e horário. Quem não for agendado aqui aparece em **Precisam de nova data**, na Agenda
+
+A tela se atualiza sozinha a cada 30 segundos (menos quando a janela de uma poltrona está aberta).
+
+---
+
+## Farmácia — preparar o QT
+
+1. Botão **Farmácia** (`/farmacia`), em qualquer navegador da rede local — não pede senha. É a mesma grade de poltronas do Salão
+2. A cor mostra o que a farmácia tem a fazer:
+
+| Cor | Quer dizer | Ao tocar |
+|---|---|---|
+| **Amarelo — Preparar** | O paciente foi puncionado; mostra há quanto tempo | Botão **Preparar**: marca o início do preparo |
+| **Azul — Em preparo** | O QT está sendo preparado; mostra desde quando | Botão **Pronto**: avisa o salão que o QT está pronto |
+| **Verde — Pronto** | O salão já vê o selo **QT pronto** | só **desfazer** |
+| Cinza | Ainda não puncionado, QT já iniciada ou poltrona livre | nada |
+
+3. No alto, a contagem: quantos para preparar, em preparo e prontos
+4. Errou o toque? Na janela da poltrona, clique em **desfazer**
+5. Quando a enfermagem registra a QT, a poltrona volta ao cinza: a farmácia terminou com aquele paciente
+
+A tela se atualiza sozinha a cada 30 segundos, para mostrar as punções novas.
 
 ---
 
@@ -95,13 +121,14 @@ Escolha o dia no topo (abre no dia de hoje).
 | Coluna | Previsto | Real |
 |---|---|---|
 | Chegada | horário marcado | hora da punção (diferença = atraso) |
-| Pré-QT | tempo de pré-QT do protocolo | do registro de pré-QT até o de QT |
+| Punção | tempo de punção até a QT do paciente | do registro da punção até o da QT |
+| Farmácia | — (só o medido) | da punção até o **pronto**; embaixo, a **espera** (punção → início do preparo), o **preparo** (início → pronto) e **pronto → QT** (quanto o QT pronto esperou a enfermagem) |
 | QT | tempo de QT do protocolo | do registro de QT até o de retirada |
-| Total na poltrona | pré-QT + intervalo + QT | da punção até a retirada |
+| Total na poltrona | punção + QT | da punção até a retirada |
 
-Exemplo: total 4h00 → 5h00, **+60 min**; na mesma linha, pré-QT **+30 min** mostra quanto desse atraso veio da pré-QT. Etapa sem registro no Salão aparece como "não registrado".
+Exemplo: total 4h00 → 5h00, **+60 min**; na mesma linha, punção **+30 min** mostra quanto desse atraso veio antes da QT. A coluna Farmácia ajuda a ver por quê: espera longa = fila na farmácia; pronto → QT longo = o QT pronto esperou a enfermagem. Etapa sem registro aparece como "não registrado".
 
-**Média por protocolo (todos os dias).** Quanto cada protocolo costuma levar de verdade. Com poucas sessões ainda não é confiável. Quando os números se firmarem, ajuste os tempos em Configuração → Parâmetros ou no cadastro do paciente — assim o previsto fica mais perto do real.
+**Média por protocolo (todos os dias).** Quanto cada protocolo costuma levar de verdade na punção, na farmácia e na QT. Com poucas sessões ainda não é confiável. Quando os números se firmarem, ajuste os tempos no cadastro do paciente (Configuração → Pacientes) — assim o previsto fica mais perto do real.
 
 **Baixar planilha** gera o mesmo conteúdo em planilha, para arquivar.
 
@@ -144,7 +171,7 @@ A tela mostra quantos técnicos, enfermeiros e higienizadores estão disponívei
 
 ### Parâmetros
 
-Número de poltronas (SUS, convênio, hematologia) — é o que aparece para escolher em Hoje — e os tempos de cada etapa, que formam o **previsto**. Os campos de capacidade (punções por técnico, % walk-in, última punção) não limitam mais nada. Valor diferente do padrão fica destacado em amarelo; **Restaurar padrões** volta tudo.
+Número de poltronas (SUS, convênio, hematologia) — é o que aparece para escolher em Hoje — e o tempo entre o fim da QT e a saída do paciente. Os tempos de punção e de QT ficam no cadastro de cada paciente. Valor diferente do padrão fica destacado em amarelo; **Restaurar padrões** volta esses campos ao padrão.
 
 Toda alteração em Configuração fica registrada na Auditoria.
 

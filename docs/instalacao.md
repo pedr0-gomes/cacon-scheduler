@@ -98,11 +98,11 @@ http://<IP-do-servidor>:8001
 
 Tudo que precisa ser ajustado ao seu centro fica em **⚙ Configuração** (canto direito do menu; pede a senha). Nesta ordem:
 
-1. **Parâmetros** (`/configuracao/parametros`) — número de poltronas (SUS, convênio, hematologia) e os tempos de cada etapa. Os tempos formam o **previsto** do Relatório; os valores padrão servem para começar.
-2. **Pacientes** (`/configuracao/pacientes`) — cadastre quem já está em tratamento, a partir das fichas: nome, protocolo, data da próxima sessão, quantos ciclos já foram feitos e, se souber, o horário. **Salvar e cadastrar o próximo** para ir em sequência.
+1. **Parâmetros** (`/configuracao/parametros`) — número de poltronas (SUS, convênio, hematologia) e o tempo de saída do paciente; os valores padrão servem para começar.
+2. **Pacientes** (`/configuracao/pacientes`) — cadastre quem já está em tratamento, a partir das fichas: nome, protocolo, data da próxima sessão, quantos ciclos já foram feitos e, se souber, o horário. Os tempos de punção até a QT e de QT, sugeridos pelo protocolo, formam o **previsto** do Relatório. **Salvar e cadastrar o próximo** para ir em sequência.
 3. **Escala da equipe** (`/configuracao/escala`) — opcional. É só registro de quem trabalha em cada dia; não limita a agenda nem a quantidade de pacientes.
 
-Depois da carga inicial, o dia a dia acontece nas quatro telas do menu (Hoje, Salão, Agenda, Relatório) — ver [`uso.md`](uso.md). Pacientes novos entram pelo **+ Walk-in** (em Hoje, para o mesmo dia) ou pelo **+ Agendar paciente novo** (na Agenda, para um dia futuro).
+Depois da carga inicial, o dia a dia acontece nas cinco telas do menu (Hoje, Salão, Farmácia, Agenda, Relatório) — ver [`uso.md`](uso.md). Pacientes novos entram pelo **+ Walk-in** (em Hoje, para o mesmo dia) ou pelo **+ Agendar paciente novo** (na Agenda, para um dia futuro).
 
 **Campos recomendados no cadastro:**
 - Número de prontuário (facilita busca)
@@ -184,7 +184,7 @@ O sistema usa SQLite por padrão — adequado para o volume do CACON. Se o hospi
 
 ## 10. Ajustar os tempos previstos
 
-Os tempos de cada etapa ficam em **Configuração → Parâmetros** e no cadastro de cada paciente (pré-QT e QT). Ficam gravados no banco — não é preciso editar código nem reiniciar o servidor. Os valores em `scheduler.py` são só o **padrão** da primeira execução e dos botões "Restaurar padrão".
+Os tempos de cada paciente — **punção até a QT** e **QT** — ficam no cadastro dele (Configuração → Pacientes). Em **Configuração → Parâmetros** ficam o número de poltronas e o tempo entre o fim da QT e a saída. Tudo fica gravado no banco — não é preciso editar código nem reiniciar o servidor.
 
 Depois de 2–4 semanas de uso, abra o **Relatório → Média por protocolo**: ele mostra quanto cada protocolo leva de verdade. Ajuste os tempos para o previsto ficar perto do real.
 
@@ -211,6 +211,17 @@ Esta versão troca o agendamento automático pela gestão manual. **Nenhum dado 
 - **Menu com quatro telas:** Hoje (era Triagem), Salão (era Painel), Agenda (era Lista; absorveu Confirmação e Horizonte) e Relatório. A Configuração fica no canto direito. Endereços antigos (`/confirmacao`, `/horizonte`) levam à Agenda.
 - **Ninguém é mais limitado:** sem teto de pacientes por dia, sem vagas de walk-in, sem horário proibido. Horário e poltrona são escolhidos pela equipe.
 - **Horário na Agenda, poltrona em Hoje.** Os pacientes já cadastrados aparecem na Agenda **sem horário** (campo em amarelo) — marque o horário de cada um. No dia, eles aparecem em Hoje, em *Aguardando poltrona*.
-- **Relatório:** mostra o tempo de cada paciente, previsto → real, por etapa. Para funcionar, o Salão precisa registrar punção, pré-QT, QT e retirada.
+- **Relatório:** mostra o tempo de cada paciente, previsto → real, por etapa. Para funcionar, o Salão precisa registrar punção, QT e retirada.
 - Guia completo: [`uso.md`](uso.md).
+
+### Atualização de dezembro/2026 — o que muda para quem usa
+
+A pedido da farmácia. **Nenhum dado se perde.**
+
+- **Punção e pré-QT viraram uma etapa só.** No Salão, o botão é **Punção**: o técnico punciona e instala a pré-QT numa ação. Some a situação "Em pré-QT"; depois da punção o paciente fica **Puncionado** até a QT.
+- **Um tempo só até a QT.** No cadastro do paciente, o campo "Pré-QT" virou **Punção até a QT** (sem pré-QT 10 min, curta 25, padrão 45, longa com hidratação 100). Os 10 min que antes ficavam entre a pré-QT e a QT já estão somados, então o total previsto não muda.
+- **Tela nova: Farmácia** (`/farmacia`, sem senha, como o Salão). Mostra a mesma grade de poltronas: amarelo = puncionado, **Preparar**; azul = **Em preparo**; verde = **Pronto**. Ao marcar Pronto, o Salão mostra o selo **QT pronto** na poltrona. Instale num computador ou tablet da farmácia.
+- **Salão e Farmácia se atualizam sozinhos** a cada 30 segundos.
+- **Relatório:** a coluna Pré-QT virou **Punção** (da punção até a QT) e entrou a coluna **Farmácia** (da punção até o pronto, com a espera e o preparo). Atendimentos antigos continuam no relatório.
+- **Parâmetros** ficou só com as poltronas e o tempo de saída. Os campos de capacidade e de tempos do algoritmo antigo saíram da tela.
 
