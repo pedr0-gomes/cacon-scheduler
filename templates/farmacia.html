@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Farmácia — CACON{% endblock %}
+
+{% block nav %}
+<nav>
+  <span class="nav-brand">CACON · Farmácia</span>
+  <a href="/login" style="margin-left:auto; font-size:16px; color:#fff;">Entrar no sistema</a>
+</nav>
+{% endblock %}
+
+{% block container_class %}largo{% endblock %}
+
+{% block content %}
+<style>
+  /* Cartão da farmácia tem uma linha a mais (protocolo): no tablet, mais altura */
+  @media (max-width: 1000px) { .painel-grid { grid-auto-rows: 160px; } }
+</style>
+{# Estado da farmácia por poltrona: preparar → em preparo → pronto (só entre a punção e a QT) #}
+{% set ACAO = {
+  'preparar':   {'btn': 'Preparar', 'evento': 'preparo', 'desfazer': ''},
+  'em_preparo': {'btn': 'Pronto',   'evento': 'pronto',  'desfazer': 'preparo'},
+  'pronto':     {'btn': '',         'evento': '',        'desfazer': 'pronto'},
+} %}
+
+<div style="display:flex; align-items:center; gap:14px 24px; flex-wrap:wrap; margin-bottom:12px;">
+  <h1 style="margin:0;">Farmácia</h1>
+  <span style="font-size:18px; color:#374151;">
+    <strong>{{ contagem.preparar }}</strong> para preparar ·
+    <strong>{{ contagem.em_preparo }}</strong> em preparo ·
+    <strong>{{ contagem.pronto }}</strong> pronto{{ 's' if contagem.pronto != 1 }}
+  </span>
+  <span style="font-size:16px; color:#6b7280;">Toque na poltrona amarela para começar o preparo</span>
+</div>
+
+<div class="painel-grid">
+{% for pol in poltronas %}
+{% set f = pol.farmacia %}
+{% set a = ACAO.get(f, {}) %}
+<div class="chair-card {{ 'farm-' ~ f if f else 'farm-nada' }}"
+  {% if f %}
+  data-num="{{ pol.num }}"
+  data-nome="{{ pol.sessao.paciente.nome }}"
+  data-nascimento="{{ pol.ag.get('data_nascimento', '') or '' }}"
+  data-num-prontuario="{{ pol.num_prontuario }}"
+  data-protocolo="{{ labels.get(pol.sessao.paciente.protocolo, pol.sessao.paciente.protocolo) }}"
+  data-puncao="{{ pol.evs.get('punção', '') }}"
+  data-preparo="{{ pol.evs.get('preparo', '') }}"
+  data-pronto="{{ pol.evs.get('pronto', '') }}"
+  data-ag-id="{{ pol.ag.get('ag_id', '') }}"
+  data-btn="{{ a.btn }}"
+  data-evento="{{ a.evento }}"
+  data-desfazer="{{ a.desfazer }}"
+  onclick="openModal(this)"
+  {% endif %}
+>
+  <div class="chair-top">
+    <div class="chair-num">{{ pol.num }}</div>
+    {% if pol.sessao and pol.status != 'livre' %}
+      <div class="chair-nome">{{ pol.sessao.paciente.nome.split()[0] }}</div>
+      {% if f %}<div class="chair-prot">{{ labels.get(pol.sessao.paciente.protocolo, pol.sessao.paciente.protocolo) }}</div>{% endif %}
+      {% if f == 'preparar' %}
+        <div class="chair-status">Preparar</div>
+        <div class="chair-hora espera" data-desde="{{ pol.evs.get('punção', '') }}">{{ pol.evs.get('punção', '') }}</div>
+      {% elif f == 'em_preparo' %}
+        <div class="chair-status">Em preparo</div>
+        <div class="chair-hora">desde {{ pol.evs.get('preparo', '') }}</div>
+      {% elif f == 'pronto' %}
+        <div class="chair-status">Pronto</div>
+        <div class="chair-hora">{{ pol.evs.get('pronto', '') }}</div>
+      {% else %}
+        <div class="chair-status" style="font-weight:500;">{{ 'aguardando punção' if pol.status == 'aguardando_puncao' else 'QT iniciada' }}</div>
+      {% endif %}
+    {% else %}
+      <div class="chair-status" style="font-weight:500;">livre</div>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+</div>
+
+<!-- Modal -->
+<div id="modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title" id="m-pol">Poltrona —</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div id="m-nome" class="m-nome"></div>
+    <div id="m-npront" class="m-info"></div>
+    <div id="m-nasc" class="m-info"></div>
+    <div id="m-protocolo" class="m-info" style="margin-top:4px;"></div>
+    <div id="m-horas" class="m-info" style="margin-top:8px; font-weight:600;"></div>
+
+    <form id="m-form" method="post" style="display:none; margin-top:16px;">
+      <input type="hidden" name="next" value="/farmacia">
+      <button type="submit" id="m-btn" class="btn-acao">—</button>
+    </form>
+
+    <form id="m-desfazer" method="post" style="display:none; margin-top:12px; text-align:center;">
+      <input type="hidden" name="next" value="/farmacia">
+      <button type="submit" id="m-desfazer-btn" style="font-size:15px; background:none; border:none; color:#374151; cursor:pointer; text-decoration:underline;">desfazer</button>
+    </form>
+  </div>
+</div>
+
+<script>
+function openModal(el) {
+  const d = el.dataset;
+  document.getElementById('m-pol').textContent = 'Poltrona ' + d.num;
+  document.getElementById('m-nome').textContent = d.nome;
+  document.getElementById('m-npront').textContent = d.numProntuario ? 'Pront.: ' + d.numProntuario : '';
+  document.getElementById('m-nasc').textContent   = d.nascimento    ? 'Nasc.: '  + d.nascimento    : '';
+  document.getElementById('m-protocolo').textContent = d.protocolo;
+
+  const horas = ['Punção ' + d.puncao];
+  if (d.preparo) horas.push('preparo ' + d.preparo);
+  if (d.pronto)  horas.push('pronto ' + d.pronto);
+  document.getElementById('m-horas').textContent = horas.join(' · ');
+
+  const form = document.getElementById('m-form');
+  if (d.btn) {
+    form.action = '/registrar/' + d.agId + '/' + encodeURIComponent(d.evento);
+    const btn = document.getElementById('m-btn');
+    btn.textContent = d.btn;
+    // cor do estado para onde o botão leva: Preparar → em preparo (azul), Pronto → pronto (verde)
+    btn.style.background = d.evento === 'pronto' ? '#dcfce7' : '#dbeafe';
+    btn.style.color      = d.evento === 'pronto' ? '#15803d' : '#1e40af';
+    form.style.display = '';
+  } else {
+    form.style.display = 'none';
+  }
+
+  const desf = document.getElementById('m-desfazer');
+  if (d.desfazer) {
+    desf.action = '/desfazer/' + d.agId + '/' + encodeURIComponent(d.desfazer);
+    document.getElementById('m-desfazer-btn').textContent =
+      d.desfazer === 'pronto' ? 'desfazer "pronto"' : 'desfazer "em preparo"';
+    desf.style.display = '';
+  } else {
+    desf.style.display = 'none';
+  }
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function closeModal() { document.getElementById('modal').style.display = 'none'; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// "há N min" desde a punção, nas poltronas para preparar
+function renderEspera() {
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  document.querySelectorAll('.espera').forEach(el => {
+    const [h, m] = (el.dataset.desde || '').split(':').map(Number);
+    if (isNaN(h)) return;
+    const min = Math.max(0, nowMin - (h * 60 + m));
+    el.textContent = 'há ' + (min < 60 ? min + ' min' : Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0'));
+    el.title = 'Punção às ' + el.dataset.desde;
+  });
+}
+renderEspera();
+
+// Recarrega a cada 30 s para mostrar as punções novas (não com a janela aberta)
+setInterval(() => {
+  if (document.getElementById('modal').style.display === 'none') location.reload();
+}, 30000);
+</script>
+{% endblock %}

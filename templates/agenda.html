@@ -206,12 +206,9 @@
             <input type="text" id="m_data_nascimento" name="data_nascimento" placeholder="DD/MM/AAAA" inputmode="numeric" maxlength="10"></div>
         </div>
         <div class="form-row" style="margin-top:12px;">
-          <div class="field"><label for="m_pre_override">Pré-QT</label>
+          <div class="field"><label for="m_pre_override">Punção até a QT</label>
             <select id="m_pre_override" name="pre_override">
-              <option value="Z">Sem pré-QT</option>
-              <option value="A">Curta (15 min)</option>
-              <option value="B" selected>Padrão (35 min)</option>
-              <option value="C">Longa, com hidratação (90 min)</option>
+              {% for k, v in pre_label.items() %}<option value="{{ k }}" {% if k == 'B' %}selected{% endif %}>{{ v }}</option>{% endfor %}
             </select></div>
           <div class="field"><label for="m_qt_override_min">QT (minutos)</label>
             <input type="number" id="m_qt_override_min" name="qt_override_min" min="5" max="600"></div>

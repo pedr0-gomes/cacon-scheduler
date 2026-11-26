@@ -39,7 +39,7 @@
   data-total-min="{{ (pol.sessao.saida_est - pol.sessao.chegada) if pol.sessao else 0 }}"
   data-protocolo="{{ labels.get(pol.sessao.paciente.protocolo, pol.sessao.paciente.protocolo) if pol.sessao else '' }}"
   data-intercorrencias="{{ pol.inter_str }}"
-  data-t-pre="{{ pol.sessao.paciente.t_pre if pol.sessao else 0 }}"
+  data-pronto="{{ pol.evs.get('pronto', '') if pol.farmacia == 'pronto' else '' }}"
   data-evs='{{ pol.evs_json }}'
   data-ag-id="{{ pol.ag.get('ag_id', '') }}"
   data-paciente-id="{{ pol.ag.get('paciente_id', '') }}"
@@ -58,6 +58,7 @@
       {% else %}
         <div class="chair-status">{{ status_label[pol.status] }}</div>
       {% endif %}
+      {% if pol.farmacia == 'pronto' %}<div class="selo-pronto">QT pronto</div>{% endif %}
     {% else %}
       <div class="chair-status">livre</div>
     {% endif %}
@@ -88,6 +89,7 @@
       <div id="m-npront" class="m-info"></div>
       <div id="m-tel"    class="m-info"></div>
       <div id="m-protocolo" class="m-info" style="margin-top:4px;"></div>
+      <div id="m-pronto" class="selo-pronto" style="display:none; margin-top:8px;"></div>
       <div id="m-alerta" class="m-alerta" style="display:none;"></div>
 
       <div class="m-progress-wrap" id="m-progress-wrap" style="display:none;">
@@ -163,15 +165,14 @@ function calcDataProxima(dias) {
 
 const STATUS_CFG = {
   aguardando_puncao:       { label: 'Punção pendente',      btn: 'Registrar Punção',       evento: 'punção',       bg: '#fef9c3', fg: '#713f12' },
-  aguardando_preqt:        { label: 'Pré-QT pendente',      btn: 'Registrar Pré-QT',       evento: 'pré-QT',       bg: '#ffedd5', fg: '#9a3412' },
   aguardando_qt:           { label: 'QT pendente',          btn: 'Registrar QT',           evento: 'QT',           bg: '#dbeafe', fg: '#1e40af' },
   aguardando_retirada:     { label: 'Retirada pendente',    btn: 'Registrar Retirada',     evento: 'retirada',     bg: '#ede9fe', fg: '#5b21b6' },
   aguardando_higienizacao: { label: 'Higienização pendente',btn: 'Registrar Higienização', evento: 'higienização', bg: '#dcfce7', fg: '#15803d' },
   livre:                   { label: 'Livre',                btn: null, evento: null, bg: '#ffffff', fg: '#9ca3af' },
 };
 
-const EV_LABELS = { 'punção': 'Punção', 'pré-QT': 'Pré-QT', 'QT': 'QT', 'retirada': 'Retirada', 'higienização': 'Higienização' };
-const EV_ORDER  = ['punção', 'pré-QT', 'QT', 'retirada', 'higienização'];
+const EV_LABELS = { 'punção': 'Punção', 'QT': 'QT', 'retirada': 'Retirada', 'higienização': 'Higienização' };
+const EV_ORDER  = ['punção', 'QT', 'retirada', 'higienização'];
 
 function openModal(el) {
   const num    = el.dataset.num;
@@ -200,6 +201,10 @@ function openModal(el) {
     document.getElementById('m-npront').textContent = numPront ? 'Pront.: ' + numPront   : '';
     document.getElementById('m-tel').textContent    = telefone ? 'Tel.: ' + telefone     : '';
     document.getElementById('m-protocolo').textContent = el.dataset.protocolo;
+
+    const pronto = document.getElementById('m-pronto');
+    pronto.textContent = el.dataset.pronto ? 'QT pronto na farmácia às ' + el.dataset.pronto : '';
+    pronto.style.display = el.dataset.pronto ? '' : 'none';
 
     currentInter = el.dataset.intercorrencias || '';
     updateAlerta(currentInter);
@@ -246,10 +251,8 @@ function openModal(el) {
 
     // Resumo de eventos
     const evs  = JSON.parse(el.dataset.evs || '{}');
-    const tPre = parseInt(el.dataset.tPre) || 0;
     let html = '';
     EV_ORDER.forEach(ev => {
-      if (ev === 'pré-QT' && tPre === 0) return;
       const time = evs[ev];
       if (time) {
         html += `<span class="ev-feito" style="display:inline-flex;align-items:center;gap:6px;">
@@ -313,6 +316,12 @@ function renderProgressBars() {
   });
 }
 renderProgressBars();
+
+// Recarrega a cada 30 s para mostrar o que a farmácia e as outras telas marcaram
+// (não recarrega com a janela de uma poltrona aberta)
+setInterval(() => {
+  if (document.getElementById('modal').style.display === 'none') location.reload();
+}, 30000);
 
 // Anotação via fetch (sem fechar modal)
 document.getElementById('m-anotar-form').addEventListener('submit', async function(e) {

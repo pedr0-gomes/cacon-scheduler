@@ -4,8 +4,12 @@ Roda uma única vez; seguro re-rodar (ignora duplicatas por nome+data).
 
     uv run python seed.py
 
-Monta: ontem concluído, hoje com gente em atendimento, aguardando punção e
-aguardando poltrona, e a Agenda dos próximos dias (com um paciente sem horário).
+Monta: ontem concluído, hoje com gente em atendimento, na fila da farmácia
+(preparar, em preparo, pronto), aguardando punção e aguardando poltrona, e a
+Agenda dos próximos dias (com um paciente sem horário).
+
+Etapas do Salão: punção (já com a pré-QT) → QT → retirada → higienização.
+Etapas da Farmácia: preparo → pronto.
 """
 import sys
 import os
@@ -60,22 +64,26 @@ def ev(ag_id, *passos):
 id1 = ag("Maria das Graças Silva", "gencitabina_mono",   YESTERDAY, municipio="Cidade A", nome_mae="Francisca Silva", nasc="12/04/1958", total_ciclos=8,  horario="07:00", poltrona=1)
 id2 = ag("Antônia Lima Rodrigues", "trastuzumabe_manut", YESTERDAY, municipio="Cidade B", nome_mae="Raimunda Lima",   nasc="03/09/1965", total_ciclos=6,  horario="07:00", poltrona=2)
 id3 = ag("Francisco Alves Neto",   "folfox_d1",          YESTERDAY, municipio="Cidade C", nome_mae="Ana Alves",       nasc="22/11/1952", total_ciclos=12, horario="07:15", poltrona=3)
-ev(id1, ("punção", "07:05"), ("pré-QT", "07:15"), ("QT", "07:55"), ("retirada", "08:45"), ("higienização", "08:55"))
-ev(id2, ("punção", "07:20"), ("pré-QT", "07:30"), ("QT", "07:50"), ("retirada", "08:40"), ("higienização", "08:50"))
-ev(id3, ("punção", "07:15"), ("pré-QT", "07:25"), ("QT", "08:40"), ("retirada", "11:10"), ("higienização", "11:20"))
+ev(id1, ("punção", "07:05"), ("preparo", "07:12"), ("pronto", "07:40"), ("QT", "07:55"), ("retirada", "08:45"), ("higienização", "08:55"))
+ev(id2, ("punção", "07:20"), ("preparo", "07:22"), ("pronto", "07:45"), ("QT", "07:50"), ("retirada", "08:40"), ("higienização", "08:50"))
+ev(id3, ("punção", "07:15"), ("preparo", "07:45"), ("pronto", "08:30"), ("QT", "08:40"), ("retirada", "11:10"), ("higienização", "11:20"))
 
 # ── Hoje ─────────────────────────────────────────────────────────────────────
 # Em atendimento
 id_a = ag("José Ferreira de Sousa",  "carbo_paclit_q3w", TODAY, municipio="Cidade A", nome_mae="Maria Ferreira",     nasc="15/06/1961", total_ciclos=6, horario="07:00", poltrona=1)
 id_b = ag("Raimunda Alves Carvalho", "r_chop",           TODAY, municipio="Cidade D", nome_mae="Benedita Alves",     nasc="08/02/1970", total_ciclos=8, horario="07:00", poltrona=2)
 id_c = ag("Luiz Carlos Ferreira",    "gencit_cis",       TODAY, municipio="Cidade E", nome_mae="Conceição Ferreira", nasc="30/10/1955", total_ciclos=6, horario="07:15", poltrona=3)
-ev(id_a, ("punção", "07:05"), ("pré-QT", "07:15"), ("QT", "07:50"))
-ev(id_b, ("punção", "07:10"), ("pré-QT", "07:20"), ("QT", "08:00"))
-ev(id_c, ("punção", "07:20"), ("pré-QT", "07:30"))
+ev(id_a, ("punção", "07:05"), ("preparo", "07:10"), ("pronto", "07:40"), ("QT", "07:50"))
+ev(id_b, ("punção", "07:10"), ("preparo", "07:15"), ("pronto", "07:55"), ("QT", "08:00"))
+ev(id_c, ("punção", "07:20"), ("preparo", "07:30"), ("pronto", "08:05"))   # Farmácia: pronto, QT não começou
+
+# Puncionados, na fila da farmácia
+id_d = ag("Ana Beatriz Costa",   "paclitaxel_semanal", TODAY, municipio="Cidade B", nome_mae="Socorro Costa", nasc="17/03/1975", total_ciclos=12, horario="08:00", poltrona=4)
+id_e = ag("Marta Regina Borges", "tc",                 TODAY, municipio="Cidade A", nome_mae="Irene Borges",  nasc="29/07/1968", total_ciclos=8,  horario="08:00", poltrona=5)
+ev(id_d, ("punção", "08:05"))                         # Farmácia: preparar
+ev(id_e, ("punção", "08:10"), ("preparo", "08:15"))   # Farmácia: em preparo
 
 # Com poltrona, aguardando punção
-ag("Ana Beatriz Costa",     "paclitaxel_semanal", TODAY, municipio="Cidade B", nome_mae="Socorro Costa", nasc="17/03/1975", total_ciclos=12, horario="08:00", poltrona=4)
-ag("Marta Regina Borges",   "tc",                 TODAY, municipio="Cidade A", nome_mae="Irene Borges",  nasc="29/07/1968", total_ciclos=8,  horario="08:00", poltrona=5)
 ag("Sebastião Alves Torres","imunoterapia",       TODAY, municipio="Cidade F", nome_mae="Maria Torres",  nasc="04/12/1949", total_ciclos=6,  horario="08:30", poltrona=6)
 ag("Rita de Cássia Mendes", "fac",                TODAY, municipio="Cidade G", nome_mae="Joana Mendes",  nasc="21/05/1978", total_ciclos=6,  horario="09:00", poltrona=7)
 ag("Lúcia de Fátima Souza", "docetaxel_mono",     TODAY, municipio="Cidade C", nome_mae="Helena Souza",  nasc="11/08/1963", total_ciclos=6,  horario="09:30", poltrona=8)

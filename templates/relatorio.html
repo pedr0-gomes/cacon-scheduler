@@ -52,13 +52,13 @@
   <p class="nota">
     <span class="dif mais">+ vermelho</span> = demorou mais que o previsto ·
     <span class="dif menos">− verde</span> = terminou antes.
-    Para aparecer aqui, registre no Salão a punção, a pré-QT, a QT e a retirada.
+    Para aparecer aqui, registre no Salão a punção, a QT e a retirada, e na Farmácia o preparo e o pronto.
   </p>
   {% if atendimentos %}
   <div style="overflow-x:auto;">
   <table class="tabela-agenda">
     <thead>
-      <tr><th>Paciente</th><th>Chegada<span class="sub">marcado → punção</span></th><th>Pré-QT</th><th>QT</th><th>Total na poltrona<span class="sub">horas</span></th></tr>
+      <tr><th>Paciente</th><th>Chegada<span class="sub">marcado → punção</span></th><th>Punção<span class="sub">punção → QT</span></th><th>Farmácia<span class="sub">punção → pronto</span></th><th>QT</th><th>Total na poltrona<span class="sub">horas</span></th></tr>
     </thead>
     <tbody>
       {% for a in atendimentos %}
@@ -76,7 +76,17 @@
             <span class="tempo" style="color:#6b7280;">{{ a.inicio_prev or '—' }} → <em>não registrado</em></span>
           {% endif %}
         </td>
-        <td>{{ celula(a.pre_p, a.pre_r, a.pre_d) }}</td>
+        <td>{{ celula(a.pun_p, a.pun_r, a.pun_d) }}</td>
+        <td>
+          {% if a.farm_total is not none %}
+            <span class="tempo"><strong>{{ a.farm_total }}</strong> min</span>
+            <span class="sub">{% if a.farm_espera is not none %}espera {{ a.farm_espera }} · preparo {{ a.farm_preparo if a.farm_preparo is not none else '—' }}{% endif %}{% if a.pronto_qt is not none %}{% if a.farm_espera is not none %} · {% endif %}pronto → QT {{ a.pronto_qt }}{% endif %}</span>
+          {% elif a.preparo %}
+            <span class="tempo" style="color:#6b7280;">em preparo desde {{ a.preparo }}</span>
+          {% else %}
+            <span class="tempo" style="color:#6b7280;"><em>não registrado</em></span>
+          {% endif %}
+        </td>
         <td>{{ celula(a.qt_p, a.qt_r, a.qt_d) }}</td>
         <td>{{ celula(a.tot_p, a.tot_r, a.tot_d, true) }}</td>
       </tr>
@@ -109,14 +119,15 @@
   <p class="nota">O tempo que cada protocolo costuma levar de verdade, somando todos os dias registrados. Com poucas sessões, ainda não é confiável.</p>
   {% if tempos %}
   <table class="tabela-agenda">
-    <thead><tr><th>Protocolo</th><th>Pré-QT<span class="sub">previsto → real</span></th><th>QT<span class="sub">previsto → real</span></th><th>Sessões</th></tr></thead>
+    <thead><tr><th>Protocolo</th><th>Punção<span class="sub">previsto → real</span></th><th>Farmácia<span class="sub">punção → pronto</span></th><th>QT<span class="sub">previsto → real</span></th><th>Sessões</th></tr></thead>
     <tbody>
       {% for t in tempos %}
       <tr>
         <td><strong>{{ t.label }}</strong></td>
-        <td>{% if t.pre_real is not none %}{{ celula(t.pre_plan, t.pre_real, t.pre_dif) }}{% else %}—{% endif %}</td>
+        <td>{% if t.pun_real is not none %}{{ celula(t.pun_plan, t.pun_real, t.pun_dif) }}{% else %}—{% endif %}</td>
+        <td>{% if t.farm_real is not none %}<span class="tempo"><strong>{{ t.farm_real }}</strong> min</span>{% else %}—{% endif %}</td>
         <td>{% if t.qt_real is not none %}{{ celula(t.qt_plan, t.qt_real, t.qt_dif) }}{% else %}—{% endif %}</td>
-        <td style="font-size:17px;">{{ [t.n_pre, t.n_qt]|max }}{% if t.poucos %}<span class="sub" style="color:#b45309;">poucos dados</span>{% endif %}</td>
+        <td style="font-size:17px;">{{ [t.n_pun, t.n_qt]|max }}{% if t.poucos %}<span class="sub" style="color:#b45309;">poucos dados</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

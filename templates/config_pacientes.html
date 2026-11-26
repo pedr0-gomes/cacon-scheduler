@@ -66,7 +66,7 @@
         </select>
       </div>
       <div class="field">
-        <label for="c_pre">Pré-QT</label>
+        <label for="c_pre">Punção até a QT</label>
         <select id="c_pre" name="pre_override">
           {% for k, v in pre_label.items() %}
             <option value="{{ k }}" {% if (form.pre_override or 'B') == k %}selected{% endif %}>{{ v }}</option>

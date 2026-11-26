@@ -107,19 +107,6 @@
     .btn-lg { padding: 14px 26px; font-size: 18px; }
     .btn-verde { background: #16a34a; color: #fff; }
     .link-remover { background: none; border: none; color: #b91c1c; font-size: 15px; cursor: pointer; text-decoration: underline; padding: 4px; }
-    .btn-evento {
-      width: 100%;
-      padding: 14px;
-      border-radius: 10px;
-      font-size: 15px;
-      font-weight: 700;
-      border: none;
-      cursor: pointer;
-      transition: opacity .15s, transform .1s;
-    }
-    .btn-evento:active { transform: scale(.96); }
-    .btn-evento:disabled { opacity: .35; cursor: default; }
-
     /* BADGES DE COR */
     .badge {
       display: inline-block;
@@ -170,45 +157,7 @@
       color: #374151;
     }
 
-    /* REGISTRO */
-    .paciente-card {
-      border-radius: 12px;
-      border: 1.5px solid #e5e7eb;
-      padding: 20px;
-      margin-bottom: 16px;
-      background: #fff;
-      transition: border-color .2s;
-    }
-    .paciente-card.concluido { border-color: #10b981; background: #f0fdf4; }
-    .paciente-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
-    .paciente-nome { font-size: 16px; font-weight: 700; }
     .paciente-info { font-size: 13px; color: #6b7280; }
-
-    .eventos-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-    }
-    @media (max-width: 600px) {
-      .eventos-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    .evento-bloco { text-align: center; }
-    .evento-label { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
-    .evento-hora  { font-size: 13px; font-weight: 700; color: #1a1a2e; margin-top: 6px; }
-
-    .btn-puncao       { background: #fee2e2; color: #991b1b; }
-    .btn-preqt        { background: #fef3c7; color: #854d0e; }
-    .btn-qt           { background: #dbeafe; color: #1e40af; }
-    .btn-retirada     { background: #dbeafe; color: #1e40af; }
-    .btn-higienizacao { background: #d1fae5; color: #065f46; }
-    .btn-feito        { background: #f3f4f6; color: #6b7280; font-size: 13px; }
 
     /* PAINEL DE POLTRONAS — cabe inteiro na tela: 10 colunas × 4 linhas */
     .painel-grid {
@@ -242,6 +191,7 @@
     .chair-nome   { font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .chair-status { font-size: 15px; font-weight: 700; }
     .chair-hora   { font-size: 15px; font-weight: 600; }
+    .chair-prot   { font-size: 13px; font-weight: 600; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .chair-livre .chair-status { font-size: 14px; font-weight: 500; }
     .chair-bar-wrap {
       margin-top: 6px;
@@ -278,11 +228,22 @@
     /* Cores por etapa */
     .chair-livre                   { background: #ffffff; border-color: #e5e7eb; color: #9ca3af; }
     .chair-aguardando_puncao       { background: #fef9c3; border-color: #eab308; color: #713f12; }
-    .chair-aguardando_preqt        { background: #ffedd5; border-color: #f97316; color: #9a3412; }
-    .chair-aguardando_qt           { background: #dbeafe; border-color: #60a5fa; color: #1e40af; }
+    .chair-aguardando_qt          { background: #dbeafe; border-color: #60a5fa; color: #1e40af; }
     .chair-aguardando_retirada     { background: #ede9fe; border-color: #7c3aed; color: #5b21b6; }
     .chair-aguardando_higienizacao { background: #dcfce7; border-color: #22c55e; color: #15803d; }
     .chair-concluida               { background: #ffffff; border-color: #e5e7eb; color: #9ca3af; }
+
+    /* Farmácia: mesma grade, cores do preparo do QT */
+    .farm-nada       { background: #f9fafb; border-color: #e5e7eb; color: #9ca3af; cursor: default; }
+    .farm-preparar   { background: #fef9c3; border-color: #eab308; color: #713f12; }
+    .farm-em_preparo { background: #dbeafe; border-color: #60a5fa; color: #1e40af; }
+    .farm-pronto     { background: #dcfce7; border-color: #22c55e; color: #15803d; }
+    .selo-pronto {
+      display: inline-block; align-self: center;
+      background: #16a34a; color: #fff;
+      border-radius: 10px; padding: 2px 10px;
+      font-size: 14px; font-weight: 800;
+    }
 
     /* MODAL */
     .modal-overlay {
@@ -406,6 +367,7 @@
     <span class="nav-brand">CACON</span>
     <a href="/" class="{% if request.url.path == '/' %}ativo{% endif %}">Hoje</a>
     <a href="/painel" class="{% if request.url.path == '/painel' %}ativo{% endif %}">Salão</a>
+    <a href="/farmacia" class="{% if request.url.path == '/farmacia' %}ativo{% endif %}">Farmácia</a>
     <a href="/lista" class="{% if request.url.path == '/lista' %}ativo{% endif %}">Agenda</a>
     <a href="/relatorio" class="{% if request.url.path == '/relatorio' %}ativo{% endif %}">Relatório</a>
     <a href="/configuracao" style="margin-left:auto; font-size:15px;" class="{% if request.url.path.startswith('/configuracao') or request.url.path == '/auditoria' %}ativo{% endif %}">⚙ Configuração</a>
