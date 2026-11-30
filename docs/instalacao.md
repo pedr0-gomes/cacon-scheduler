@@ -226,7 +226,7 @@ A pedido da farmácia. **Nenhum dado se perde.**
 - **Parâmetros** ficou só com as poltronas e o tempo de saída. Os campos de capacidade e de tempos do algoritmo antigo saíram da tela.
 
 
-### Atualização de dezembro/2026 (Retaguarda) — o que muda para quem usa
+### Atualização de 30/11/2026 (Retaguarda) — o que muda para quem usa
 
 A pedido da farmácia. **Nenhum dado se perde** e o banco não muda.
 

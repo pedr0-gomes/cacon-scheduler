@@ -19,8 +19,8 @@ O sistema faz isso sem mudar a forma de trabalhar: **quem decide horário e polt
 | Tela | Quem usa | Para quê |
 |---|---|---|
 | **Hoje** | Enfermeiro de triagem | Escolher a poltrona de quem vem hoje, cadastrar walk-in, ajustar horário |
-| **Salão** | Técnicos e enfermeiros (tablet) | Tocar na poltrona e registrar a etapa: punção (já com a pré-QT) → QT → retirada → higienização |
-| **Farmácia** | Farmácia (computador ou tablet) | Ver quem foi puncionado, marcar o preparo do QT e avisar que está pronto |
+| **Salão** | Técnicos e enfermeiros (tablet) | Tocar na poltrona e registrar a etapa: punção (já com a pré-QT) → QT → retirada → higienização. A poltrona **R** (Retaguarda) reúne quem toma medicação subcutânea |
+| **Farmácia** | Farmácia (computador ou tablet) | Ver quem foi puncionado (e quem está na poltrona R), marcar o preparo e avisar que está pronto |
 | **Agenda** | Triagem / agendamento | Ver os próximos dias, marcar horário, confirmar presença, agendar quem precisa de nova data |
 | **Relatório** | Farmacêutica / coordenação | Tempo de cada paciente, previsto → real, e a média por protocolo |
 
@@ -127,7 +127,7 @@ docs/
 - **Setembro/2026** — primeira versão, com um **scheduler automático** que montava o dia a partir da escala da equipe (heurística Heijunka + DBR; modelagem em `docs/modelagem-problema.md`). Validado em simulação presencial com a equipe.
 - **Novembro/2026** — com o sistema em uso real, a equipe precisou de liberdade para escolher horário e poltrona; o algoritmo impunha o dia e travava a operação. O sistema passou a ser de **gestão e medição**: a equipe decide, o sistema registra e mede. O algoritmo continua em `scheduler.py`, desligado das telas — pode voltar como sugestão quando houver dados reais suficientes para calibrá-lo.
 - **Fim de novembro/2026** — a pedido da farmácia: punção e pré-QT viram uma etapa só, com um tempo só até a QT, e entra a tela **Farmácia**, que mostra quem foi puncionado e avisa o salão quando o QT está pronto. O Relatório passa a medir também a farmácia.
-- **Dezembro/2026** — também a pedido da farmácia: a **Retaguarda**, para medicação subcutânea, registra quem não senta numa poltrona sem distorcer a ocupação, e permite reverter o paciente para a veia (SC → IV).
+- **30/11/2026** — também a pedido da farmácia: a **Retaguarda**, para medicação subcutânea, registra quem não senta numa poltrona sem distorcer a ocupação, e permite reverter o paciente para a veia (SC → IV).
 
 A lição ficou registrada: primeiro registrar e medir; otimizar só depois, com dados.
 
