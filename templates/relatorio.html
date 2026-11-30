@@ -43,6 +43,7 @@
 <p style="font-size:19px; margin-bottom:20px;">
   <strong>{{ stats.total }}</strong> paciente{{ 's' if stats.total != 1 }} ·
   <strong>{{ stats.concluidos }}</strong> concluído{{ 's' if stats.concluidos != 1 }}
+  {% if stats.retaguarda %} · <strong>{{ stats.retaguarda }}</strong> na Retaguarda (SC){% endif %}
   {% if stats.intercorrencias %} · <strong style="color:#b45309;">{{ stats.intercorrencias|length }}</strong> intercorrência{{ 's' if stats.intercorrencias|length != 1 }}{% endif %}
 </p>
 
@@ -63,9 +64,16 @@
     <tbody>
       {% for a in atendimentos %}
       <tr>
-        <td><strong>{{ a.nome }}</strong><span class="sub">{{ a.protocolo }}{% if a.poltrona %} · poltrona {{ a.poltrona }}{% endif %}</span></td>
+        <td><strong>{{ a.nome }}</strong><span class="sub">{{ a.protocolo }}{% if a.retaguarda %} · Retaguarda (SC){% elif a.poltrona %} · poltrona {{ a.poltrona }}{% endif %}</span></td>
         <td>
-          {% if a.puncao_real %}
+          {% if a.retaguarda %}
+            {% if a.aplicacao %}
+              <span class="tempo">{{ a.inicio_prev or '—' }} → <strong>{{ a.aplicacao }}</strong></span>
+              <span class="sub">aplicação SC</span>
+            {% else %}
+              <span class="tempo" style="color:#6b7280;">{{ a.inicio_prev or '—' }} → <em>aplicação não registrada</em></span>
+            {% endif %}
+          {% elif a.puncao_real %}
             <span class="tempo">{{ a.inicio_prev or '—' }} → <strong>{{ a.puncao_real }}</strong></span><br>
             {% if a.atraso is not none %}
               {% if a.atraso > 0 %}<span class="dif mais">{{ a.atraso }} min de atraso</span>
@@ -76,7 +84,7 @@
             <span class="tempo" style="color:#6b7280;">{{ a.inicio_prev or '—' }} → <em>não registrado</em></span>
           {% endif %}
         </td>
-        <td>{{ celula(a.pun_p, a.pun_r, a.pun_d) }}</td>
+        <td>{% if a.retaguarda %}<span class="tempo" style="color:#9ca3af;">não se aplica</span>{% else %}{{ celula(a.pun_p, a.pun_r, a.pun_d) }}{% endif %}</td>
         <td>
           {% if a.farm_total is not none %}
             <span class="tempo"><strong>{{ a.farm_total }}</strong> min</span>
@@ -87,8 +95,12 @@
             <span class="tempo" style="color:#6b7280;"><em>não registrado</em></span>
           {% endif %}
         </td>
+        {% if a.retaguarda %}
+        <td colspan="2"><span class="tempo" style="color:#9ca3af;">sem poltrona</span></td>
+        {% else %}
         <td>{{ celula(a.qt_p, a.qt_r, a.qt_d) }}</td>
         <td>{{ celula(a.tot_p, a.tot_r, a.tot_d, true) }}</td>
+        {% endif %}
       </tr>
       {% endfor %}
     </tbody>

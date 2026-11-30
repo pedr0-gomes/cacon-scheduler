@@ -25,10 +25,10 @@
   {% endif %}
 </div>
 
-<div class="painel-grid">
-{% for pol in poltronas %}
-<div class="chair-card chair-{{ pol.status }}"
+{% macro cartao(pol) %}
+<div class="chair-card chair-{{ pol.status }}{{ ' retaguarda' if pol.retaguarda }}"
   data-num="{{ pol.num }}"
+  data-retaguarda="{{ 'true' if pol.retaguarda else 'false' }}"
   data-nome="{{ pol.sessao.paciente.nome if pol.sessao else '' }}"
   data-nome-mae="{{ pol.ag.get('nome_mae', '') or '' }}"
   data-nascimento="{{ pol.ag.get('data_nascimento', '') or '' }}"
@@ -50,8 +50,16 @@
   onclick="openModal(this)"
 >
   <div class="chair-top">
-    <div class="chair-num">{{ pol.num }}</div>
-    {% if pol.sessao and pol.status != 'livre' %}
+    <div class="chair-num">{{ 'SC' if pol.retaguarda else pol.num }}</div>
+    {% if pol.retaguarda %}
+      <div class="chair-nome">{{ pol.sessao.paciente.nome.split()[0] }}</div>
+      {% if pol.status == 'livre' %}
+        <div class="chair-status">Concluído {{ pol.evs.get('QT', '') }}</div>
+      {% else %}
+        <div class="chair-hora">chega {{ fmt(pol.sessao.chegada) }}</div>
+      {% endif %}
+      {% if pol.farmacia == 'pronto' %}<div class="selo-pronto">SC pronto</div>{% endif %}
+    {% elif pol.sessao and pol.status != 'livre' %}
       <div class="chair-nome">{{ pol.sessao.paciente.nome.split()[0] }}</div>
       {% if pol.status == 'aguardando_puncao' %}
         <div class="chair-hora">chega {{ fmt(pol.sessao.chegada) }}</div>
@@ -63,7 +71,7 @@
       <div class="chair-status">livre</div>
     {% endif %}
   </div>
-  {% if pol.sessao and pol.status not in ('livre', 'aguardando_puncao') %}
+  {% if pol.sessao and not pol.retaguarda and pol.status not in ('livre', 'aguardando_puncao') %}
   <div class="chair-bar-wrap">
     <div class="chair-bar-fill"
       data-puncao-time="{{ pol.evs.get('punção', '') }}"
@@ -71,8 +79,21 @@
   </div>
   {% endif %}
 </div>
-{% endfor %}
+{% endmacro %}
+
+<div class="painel-grid{{ ' com-retaguarda' if retaguarda }}">
+{% for pol in poltronas %}{{ cartao(pol) }}{% endfor %}
 </div>
+
+{% if retaguarda %}
+<div class="retaguarda-titulo">
+  <h2>Retaguarda</h2>
+  <span>{{ retaguarda | rejectattr('status', 'eq', 'livre') | list | length }} aguardando · medicação subcutânea, sem poltrona</span>
+</div>
+<div class="painel-grid retaguarda-grid">
+{% for pol in retaguarda %}{{ cartao(pol) }}{% endfor %}
+</div>
+{% endif %}
 
 <!-- Modal -->
 <div id="modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeModal()">
@@ -131,6 +152,31 @@
           </div>
         </form>
       </div>
+
+      <!-- Retaguarda: reverter de SC para IV (vai para uma poltrona real) -->
+      <div id="m-reverter" style="display:none; margin-top:16px; padding-top:16px; border-top:1.5px solid #e5e7eb;">
+        <div style="font-weight:800; font-size:18px; margin-bottom:4px;">Mover para poltrona (IV)</div>
+        <div style="font-size:14px; color:#6b7280; margin-bottom:10px;">
+          Se o paciente precisar de medicação na veia. Apaga o preparo da farmácia e a aplicação SC
+          (fica anotado como intercorrência) e o paciente segue o fluxo da poltrona a partir da punção.
+        </div>
+        <form id="m-reverter-form" method="post"
+              onsubmit="return confirm('Mover ' + currentNome + ' da Retaguarda para a poltrona ' + this.poltrona.value + '?')">
+          <input type="hidden" name="next" value="/painel">
+          <div class="form-row" style="align-items:flex-end; gap:12px;">
+            <div>
+              <label for="m-rev-poltrona">Poltrona</label>
+              <select id="m-rev-poltrona" name="poltrona" required>
+                <option value="">—</option>
+                {% for n, seg in opcoes_poltrona %}
+                  <option value="{{ n }}">{{ n }} · {{ seg }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <button type="submit" class="btn btn-ghost">Mover</button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <div id="m-livre" class="m-livre" style="display:none;">Poltrona livre</div>
@@ -168,11 +214,15 @@ const STATUS_CFG = {
   aguardando_qt:           { label: 'QT pendente',          btn: 'Registrar QT',           evento: 'QT',           bg: '#dbeafe', fg: '#1e40af' },
   aguardando_retirada:     { label: 'Retirada pendente',    btn: 'Registrar Retirada',     evento: 'retirada',     bg: '#ede9fe', fg: '#5b21b6' },
   aguardando_higienizacao: { label: 'Higienização pendente',btn: 'Registrar Higienização', evento: 'higienização', bg: '#dcfce7', fg: '#15803d' },
+  aguardando_aplicacao:    { label: 'Aplicação pendente',   btn: 'Registrar Aplicação',    evento: 'QT',           bg: '#ccfbf1', fg: '#115e59' },
   livre:                   { label: 'Livre',                btn: null, evento: null, bg: '#ffffff', fg: '#9ca3af' },
 };
 
 const EV_LABELS = { 'punção': 'Punção', 'QT': 'QT', 'retirada': 'Retirada', 'higienização': 'Higienização' };
 const EV_ORDER  = ['punção', 'QT', 'retirada', 'higienização'];
+// Retaguarda (SC): a única etapa é a aplicação, gravada como 'QT'
+const EV_LABELS_SC = { 'QT': 'Aplicação SC' };
+const EV_ORDER_SC  = ['QT'];
 
 function openModal(el) {
   const num    = el.dataset.num;
@@ -180,11 +230,12 @@ function openModal(el) {
   const status = el.dataset.status;
   const agId   = el.dataset.agId;
   const cfg    = STATUS_CFG[status] || {};
+  const sc     = el.dataset.retaguarda === 'true';
   currentNome  = nome;
 
-  document.getElementById('m-pol').textContent = 'Poltrona ' + num;
+  document.getElementById('m-pol').textContent = sc ? 'Retaguarda (SC)' : 'Poltrona ' + num;
 
-  if (status === 'livre') {
+  if (status === 'livre' && !sc) {
     document.getElementById('m-paciente-info').style.display = 'none';
     document.getElementById('m-livre').style.display = '';
   } else {
@@ -203,7 +254,7 @@ function openModal(el) {
     document.getElementById('m-protocolo').textContent = el.dataset.protocolo;
 
     const pronto = document.getElementById('m-pronto');
-    pronto.textContent = el.dataset.pronto ? 'QT pronto na farmácia às ' + el.dataset.pronto : '';
+    pronto.textContent = el.dataset.pronto ? (sc ? 'SC' : 'QT') + ' pronto na farmácia às ' + el.dataset.pronto : '';
     pronto.style.display = el.dataset.pronto ? '' : 'none';
 
     currentInter = el.dataset.intercorrencias || '';
@@ -215,7 +266,7 @@ function openModal(el) {
     const progressWrap  = document.getElementById('m-progress-wrap');
     const progressBar   = document.getElementById('m-progress-bar');
     const progressLabel = document.getElementById('m-progress-label');
-    if (puncaoTime && totalMin > 0) {
+    if (!sc && puncaoTime && totalMin > 0) {
       const [h, m] = puncaoTime.split(':').map(Number);
       const puncaoMin = h * 60 + m;
       const now = new Date();
@@ -251,19 +302,20 @@ function openModal(el) {
 
     // Resumo de eventos
     const evs  = JSON.parse(el.dataset.evs || '{}');
+    const evLabels = sc ? EV_LABELS_SC : EV_LABELS;
     let html = '';
-    EV_ORDER.forEach(ev => {
+    (sc ? EV_ORDER_SC : EV_ORDER).forEach(ev => {
       const time = evs[ev];
       if (time) {
         html += `<span class="ev-feito" style="display:inline-flex;align-items:center;gap:6px;">
-      ${EV_LABELS[ev]} ✓ ${escapeHtml(time)}
+      ${evLabels[ev]} ✓ ${escapeHtml(time)}
       <form method="post" action="/desfazer/${agId}/${encodeURIComponent(ev)}" style="margin:0;display:inline;">
         <input type="hidden" name="next" value="/painel">
         <button type="submit" style="font-size:14px;background:none;border:none;color:#065f46;cursor:pointer;padding:0 0 0 4px;text-decoration:underline;" title="Desfazer este registro">desfazer</button>
       </form>
     </span>`;
       } else {
-        html += `<span class="ev-pendente">${EV_LABELS[ev]}</span>`;
+        html += `<span class="ev-pendente">${evLabels[ev]}</span>`;
       }
     });
     const evDiv = document.getElementById('m-eventos');
@@ -273,7 +325,8 @@ function openModal(el) {
     // Próxima sessão
     const mProxima   = document.getElementById('m-proxima');
     const hasProxima = el.dataset.hasProxima === 'true';
-    if (status === 'aguardando_higienizacao' && !hasProxima) {
+    const fimDaSessao = sc ? status === 'livre' : status === 'aguardando_higienizacao';
+    if (fimDaSessao && !hasProxima) {
       mProxima.style.display = '';
       const intervalo = parseInt(el.dataset.intervaloDefault) || 21;
       document.getElementById('m-prox-intervalo').value = intervalo;
@@ -285,6 +338,15 @@ function openModal(el) {
 
     } else {
       mProxima.style.display = 'none';
+    }
+
+    const mReverter = document.getElementById('m-reverter');
+    if (sc) {
+      document.getElementById('m-reverter-form').action = '/reverter/' + agId;
+      document.getElementById('m-rev-poltrona').value = '';
+      mReverter.style.display = '';
+    } else {
+      mReverter.style.display = 'none';
     }
   }
 

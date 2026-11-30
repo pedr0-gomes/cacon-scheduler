@@ -13,7 +13,11 @@
 {% block content %}
 <style>
   /* Cartão da farmácia tem uma linha a mais (protocolo): no tablet, mais altura */
-  @media (max-width: 1000px) { .painel-grid { grid-auto-rows: 160px; } }
+  .painel-grid.com-retaguarda { grid-auto-rows: minmax(142px, calc((100vh - 340px) / 4 - 10px)); }
+  .painel-grid.retaguarda-grid { grid-auto-rows: 128px; }
+  @media (max-width: 1000px) {
+    .painel-grid, .painel-grid.com-retaguarda, .painel-grid.retaguarda-grid { grid-auto-rows: 160px; }
+  }
 </style>
 {# Estado da farmácia por poltrona: preparar → em preparo → pronto (só entre a punção e a QT) #}
 {% set ACAO = {
@@ -32,13 +36,16 @@
   <span style="font-size:16px; color:#6b7280;">Toque na poltrona amarela para começar o preparo</span>
 </div>
 
-<div class="painel-grid">
-{% for pol in poltronas %}
+{% macro cartao(pol) %}
 {% set f = pol.farmacia %}
 {% set a = ACAO.get(f, {}) %}
-<div class="chair-card {{ 'farm-' ~ f if f else 'farm-nada' }}"
+{# Na Retaguarda (SC) não há punção: a espera conta do horário marcado #}
+{% set desde = fmt(pol.sessao.chegada) if pol.retaguarda else pol.evs.get('punção', '') %}
+<div class="chair-card {{ 'farm-' ~ f if f else 'farm-nada' }}{{ ' retaguarda' if pol.retaguarda }}"
   {% if f %}
   data-num="{{ pol.num }}"
+  data-retaguarda="{{ 'true' if pol.retaguarda else 'false' }}"
+  data-desde="{{ desde }}"
   data-nome="{{ pol.sessao.paciente.nome }}"
   data-nascimento="{{ pol.ag.get('data_nascimento', '') or '' }}"
   data-num-prontuario="{{ pol.num_prontuario }}"
@@ -54,13 +61,14 @@
   {% endif %}
 >
   <div class="chair-top">
-    <div class="chair-num">{{ pol.num }}</div>
+    <div class="chair-num">{{ 'SC' if pol.retaguarda else pol.num }}</div>
     {% if pol.sessao and pol.status != 'livre' %}
       <div class="chair-nome">{{ pol.sessao.paciente.nome.split()[0] }}</div>
       {% if f %}<div class="chair-prot">{{ labels.get(pol.sessao.paciente.protocolo, pol.sessao.paciente.protocolo) }}</div>{% endif %}
       {% if f == 'preparar' %}
         <div class="chair-status">Preparar</div>
-        <div class="chair-hora espera" data-desde="{{ pol.evs.get('punção', '') }}">{{ pol.evs.get('punção', '') }}</div>
+        <div class="chair-hora espera" data-desde="{{ desde }}"
+             data-rotulo="{{ 'Chegada às ' if pol.retaguarda else 'Punção às ' }}">{{ desde }}</div>
       {% elif f == 'em_preparo' %}
         <div class="chair-status">Em preparo</div>
         <div class="chair-hora">desde {{ pol.evs.get('preparo', '') }}</div>
@@ -75,8 +83,21 @@
     {% endif %}
   </div>
 </div>
-{% endfor %}
+{% endmacro %}
+
+<div class="painel-grid{{ ' com-retaguarda' if retaguarda }}">
+{% for pol in poltronas %}{{ cartao(pol) }}{% endfor %}
 </div>
+
+{% if retaguarda %}
+<div class="retaguarda-titulo">
+  <h2>Retaguarda</h2>
+  <span>medicação subcutânea, sem poltrona</span>
+</div>
+<div class="painel-grid retaguarda-grid">
+{% for pol in retaguarda %}{{ cartao(pol) }}{% endfor %}
+</div>
+{% endif %}
 
 <!-- Modal -->
 <div id="modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeModal()">
@@ -106,13 +127,14 @@
 <script>
 function openModal(el) {
   const d = el.dataset;
-  document.getElementById('m-pol').textContent = 'Poltrona ' + d.num;
+  const sc = d.retaguarda === 'true';
+  document.getElementById('m-pol').textContent = sc ? 'Retaguarda (SC)' : 'Poltrona ' + d.num;
   document.getElementById('m-nome').textContent = d.nome;
   document.getElementById('m-npront').textContent = d.numProntuario ? 'Pront.: ' + d.numProntuario : '';
   document.getElementById('m-nasc').textContent   = d.nascimento    ? 'Nasc.: '  + d.nascimento    : '';
   document.getElementById('m-protocolo').textContent = d.protocolo;
 
-  const horas = ['Punção ' + d.puncao];
+  const horas = [(sc ? 'Chegada ' : 'Punção ') + d.desde];
   if (d.preparo) horas.push('preparo ' + d.preparo);
   if (d.pronto)  horas.push('pronto ' + d.pronto);
   document.getElementById('m-horas').textContent = horas.join(' · ');
@@ -154,7 +176,7 @@ function renderEspera() {
     if (isNaN(h)) return;
     const min = Math.max(0, nowMin - (h * 60 + m));
     el.textContent = 'há ' + (min < 60 ? min + ' min' : Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0'));
-    el.title = 'Punção às ' + el.dataset.desde;
+    el.title = (el.dataset.rotulo || 'Punção às ') + el.dataset.desde;
   });
 }
 renderEspera();

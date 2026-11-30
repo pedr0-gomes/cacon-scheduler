@@ -18,7 +18,11 @@
   <select name="{{ nome }}" {% if id %}id="{{ id }}"{% endif %} style="width:auto; min-width:150px;">
     <option value="">Escolher…</option>
     {% for n, seg in opcoes_poltrona %}
+      {% if seg == 'Retaguarda' %}
+      <option value="{{ n }}" {% if atual == n %}selected{% endif %}>Retaguarda (SC, sem poltrona)</option>
+      {% else %}
       <option value="{{ n }}" {% if atual == n %}selected{% endif %}>Poltrona {{ n }}{% if seg != 'SUS' %} ({{ seg|lower }}){% endif %}</option>
+      {% endif %}
     {% endfor %}
   </select>
 {% endmacro %}
@@ -70,7 +74,7 @@
       <tr>
         <td class="hora">{{ fmt(s.chegada) }}</td>
         <td>
-          <span class="poltrona-badge">{{ s.poltrona }}</span>
+          <span class="poltrona-badge">{{ 'Retaguarda' if s.poltrona == 0 else s.poltrona }}</span>
           {% if sobreposicoes.get(s.paciente.nome) %}
             <span style="display:block; font-size:14px; color:#b45309; font-weight:600; margin-top:4px;">
               ⚠ mesma poltrona que {{ sobreposicoes[s.paciente.nome] | map('truncate', 22, True, '…') | join(', ') }}
@@ -79,7 +83,7 @@
         </td>
         <td><strong>{{ s.paciente.nome }}</strong><span class="sub">{{ labels.get(s.paciente.protocolo, s.paciente.protocolo) }}{% if ag.confirmado == 'nao' %} · <span style="color:#b91c1c;">não confirmou</span>{% endif %}</span></td>
         <td>
-          <span class="badge {% if sit == 'Concluído' %}badge-verde{% elif sit == 'Aguardando punção' %}badge-amarelo{% else %}badge-azul{% endif %}">{{ sit }}</span>
+          <span class="badge {% if sit == 'Concluído' %}badge-verde{% elif sit in ('Aguardando punção', 'Aguardando aplicação') %}badge-amarelo{% else %}badge-azul{% endif %}">{{ sit }}</span>
         </td>
         <td style="font-size:17px;">{{ fmt(s.saida_est) }}</td>
         <td class="no-print" style="text-align:right;">

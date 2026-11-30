@@ -166,8 +166,12 @@
       grid-auto-rows: minmax(118px, calc((100vh - 150px) / 4 - 10px));
       gap: 10px;
     }
+    /* Com a faixa da Retaguarda, a grade encolhe para as duas caberem na tela fixa */
+    .painel-grid.com-retaguarda { grid-auto-rows: minmax(96px, calc((100vh - 300px) / 4 - 10px)); }
+    .painel-grid.retaguarda-grid { grid-auto-rows: 104px; }
     @media (max-width: 1000px) {
       .painel-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); grid-auto-rows: 130px; }
+      .painel-grid.com-retaguarda, .painel-grid.retaguarda-grid { grid-auto-rows: 130px; }
     }
     .chair-card {
       position: relative;
@@ -232,6 +236,15 @@
     .chair-aguardando_retirada     { background: #ede9fe; border-color: #7c3aed; color: #5b21b6; }
     .chair-aguardando_higienizacao { background: #dcfce7; border-color: #22c55e; color: #15803d; }
     .chair-concluida               { background: #ffffff; border-color: #e5e7eb; color: #9ca3af; }
+    .chair-aguardando_aplicacao    { background: #ccfbf1; border-color: #14b8a6; color: #115e59; }
+
+    /* Retaguarda: fora da grade, sem poltrona física (borda tracejada) */
+    .retaguarda-titulo { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 12px 0 8px; }
+    .retaguarda-titulo h2 { margin: 0; font-size: 20px; }
+    .retaguarda-titulo span { font-size: 15px; color: #6b7280; }
+    .chair-card.retaguarda { border-style: dashed; }
+    .chair-card.retaguarda .chair-num { font-size: 20px; letter-spacing: .5px; }
+    .chair-card.retaguarda.chair-livre { opacity: .6; }
 
     /* Farmácia: mesma grade, cores do preparo do QT */
     .farm-nada       { background: #f9fafb; border-color: #e5e7eb; color: #9ca3af; cursor: default; }

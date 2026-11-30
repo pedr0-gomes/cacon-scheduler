@@ -61,6 +61,10 @@ N_POLTRONAS_CONVENIO = 5     # 26–30 — paciente de convênio só senta aqui
 N_POLTRONAS_HEMATO   = 4     # 31–34
 N_POLTRONAS = N_POLTRONAS_SUS + N_POLTRONAS_CONVENIO + N_POLTRONAS_HEMATO
 
+# Retaguarda: lugar fora da grade para quem não senta (medicação subcutânea).
+# Sem limite de pacientes e fora da contagem de poltronas.
+RETAGUARDA = 0
+
 # --- Janela do dia (minutos desde 0h) ---
 DIA_INI        = 6 * 60      # 06:00 — abertura
 DIA_FIM        = 20 * 60     # 20:00 — teto das arrays (sessões longas terminam antes)
@@ -110,6 +114,8 @@ def parametros_atuais() -> dict:
 
 def segmento(num: int) -> str:
     """Rótulo do segmento da poltrona num (1-indexada)."""
+    if num == RETAGUARDA:
+        return "Retaguarda"
     if num <= N_POLTRONAS_SUS:
         return "SUS"
     if num <= N_POLTRONAS_SUS + N_POLTRONAS_CONVENIO:

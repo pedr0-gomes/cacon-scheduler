@@ -17,7 +17,7 @@ from config import SENHA_TRIAGEM, SESSION_SECRET
 # se usam os tempos por protocolo, as poltronas e os parâmetros editáveis.
 from scheduler import (
     Paciente, PacienteManual, Sessao,
-    PROTOCOLO, QT_MIN, INTERVALO_CICLO,
+    PROTOCOLO, QT_MIN, INTERVALO_CICLO, RETAGUARDA,
     _fmt,
     capacidade_do_dia,   # só nas telas de Configuração (informativo)
 )
@@ -117,6 +117,7 @@ STATUS_LABEL = {
     "aguardando_qt":            "Puncionado",
     "aguardando_retirada":      "Em QT",
     "aguardando_higienizacao":  "Limpar poltrona",
+    "aguardando_aplicacao":     "Aguardando aplicação",
     "livre":                    "Livre",
 }
 
@@ -130,7 +131,7 @@ FARMACIA_LABEL = {
     "pronto":     "Pronto",
 }
 
-ROTAS_ABERTAS = {"/painel", "/farmacia", "/registrar", "/desfazer", "/proxima", "/anotar", "/login", "/static"}
+ROTAS_ABERTAS = {"/painel", "/farmacia", "/registrar", "/desfazer", "/reverter", "/proxima", "/anotar", "/login", "/static"}
 
 
 def _usuario(request: Request) -> str:
@@ -207,8 +208,21 @@ def _carregar_parametros():
 _carregar_parametros()
 
 
-def _get_status(eventos: dict) -> str:
-    """Etapa do Salão. A punção já inclui a pré-QT; eventos 'pré-QT' antigos são ignorados."""
+def _na_retaguarda(ag: dict) -> bool:
+    return ag.get("poltrona") == RETAGUARDA
+
+
+def _rotulo_poltrona(pol: Optional[int]) -> str:
+    if pol is None:
+        return "—"
+    return "Retaguarda" if pol == RETAGUARDA else str(pol)
+
+
+def _get_status(eventos: dict, retaguarda: bool = False) -> str:
+    """Etapa do Salão. A punção já inclui a pré-QT; eventos 'pré-QT' antigos são ignorados.
+    Na Retaguarda (SC) a única etapa é a aplicação, gravada como 'QT'."""
+    if retaguarda:
+        return "livre" if "QT" in eventos else "aguardando_aplicacao"
     if "punção" not in eventos:
         return "aguardando_puncao"
     if "QT" not in eventos:
@@ -220,9 +234,10 @@ def _get_status(eventos: dict) -> str:
     return "livre"
 
 
-def _status_farmacia(eventos: dict) -> Optional[str]:
-    """Etapa da farmácia: só existe entre a punção e o início da QT."""
-    if "punção" not in eventos or "QT" in eventos:
+def _status_farmacia(eventos: dict, retaguarda: bool = False) -> Optional[str]:
+    """Etapa da farmácia: só existe entre a punção e o início da QT.
+    Na Retaguarda não há punção: vale da alocação até a aplicação."""
+    if (not retaguarda and "punção" not in eventos) or "QT" in eventos:
         return None
     if "pronto" in eventos:
         return "pronto"
@@ -284,7 +299,7 @@ def _build_dia(data_str: str):
 
 
 def _situacao(ag: dict) -> str:
-    st = _get_status(ag.get("eventos", {}))
+    st = _get_status(ag.get("eventos", {}), _na_retaguarda(ag))
     return "Concluído" if st == "livre" else STATUS_LABEL[st]
 
 
@@ -294,8 +309,10 @@ def _pendentes(ag_list: list) -> list:
 
 
 def _sobreposicoes(sessoes: list) -> dict:
-    """nome → nomes com quem divide a poltrona em horário sobreposto (só aviso)."""
+    """nome → nomes com quem divide a poltrona em horário sobreposto (só aviso).
+    A Retaguarda recebe vários pacientes ao mesmo tempo: não gera aviso."""
     avisos: dict = {}
+    sessoes = [s for s in sessoes if s.poltrona != RETAGUARDA]
     for i, a in enumerate(sessoes):
         for b in sessoes[i + 1:]:
             if a.poltrona == b.poltrona and a.chegada < b.saida_est and b.chegada < a.saida_est:
@@ -313,6 +330,8 @@ def _montar_poltronas(ag_list: list, sessoes: list) -> list:
     ag_by_nome = {ag["nome"]: ag for ag in ag_list}
     por_poltrona: dict = {}
     for s in sessoes:                          # sessoes já vêm ordenadas por chegada
+        if s.poltrona == RETAGUARDA:
+            continue
         ag = ag_by_nome.get(s.paciente.nome, {})
         concluida = _get_status(ag.get("eventos", {})) == "livre"
         if not concluida:
@@ -323,22 +342,7 @@ def _montar_poltronas(ag_list: list, sessoes: list) -> list:
         base = {"num": num, "segmento": scheduler.segmento(num)}
         if num in por_poltrona:
             sessao, ag = por_poltrona[num]
-            evs = ag.get("eventos", {})
-            poltronas.append({
-                **base,
-                "num_prontuario":    ag.get("num_prontuario") or "",
-                "telefone":          ag.get("telefone") or "",
-                "sessao":            sessao,
-                "ag":                ag,
-                "evs":               evs,
-                "status":            _get_status(evs),
-                "farmacia":          _status_farmacia(evs),
-                "evs_json":          json.dumps(evs),
-                "inter_str":         " · ".join(ag.get("intercorrencias", [])),
-                "intervalo_default": ag.get("intervalo_ciclo_dias") or INTERVALO_CICLO.get(ag.get("protocolo", ""), 21),
-                "has_proxima":       ag.get("has_proxima", False),
-                "duracao_mediana":   duracao_mediana_qt(ag["paciente_id"]),
-            })
+            poltronas.append({**base, **_cartao(sessao, ag)})
         else:
             poltronas.append({
                 **base,
@@ -347,6 +351,38 @@ def _montar_poltronas(ag_list: list, sessoes: list) -> list:
                 "intervalo_default": 21, "has_proxima": False,
             })
     return poltronas
+
+
+def _cartao(sessao: Sessao, ag: dict) -> dict:
+    """O que o cartão de um paciente mostra (poltrona ou Retaguarda)."""
+    evs = ag.get("eventos", {})
+    retaguarda = _na_retaguarda(ag)
+    return {
+        "num_prontuario":    ag.get("num_prontuario") or "",
+        "telefone":          ag.get("telefone") or "",
+        "sessao":            sessao,
+        "ag":                ag,
+        "evs":               evs,
+        "status":            _get_status(evs, retaguarda),
+        "farmacia":          _status_farmacia(evs, retaguarda),
+        "retaguarda":        retaguarda,
+        "evs_json":          json.dumps(evs),
+        "inter_str":         " · ".join(ag.get("intercorrencias", [])),
+        "intervalo_default": ag.get("intervalo_ciclo_dias") or INTERVALO_CICLO.get(ag.get("protocolo", ""), 21),
+        "has_proxima":       ag.get("has_proxima", False),
+        "duracao_mediana":   duracao_mediana_qt(ag["paciente_id"]),
+    }
+
+
+def _montar_retaguarda(ag_list: list, sessoes: list) -> list:
+    """Todos os pacientes do dia na Retaguarda, em ordem de horário: os ativos
+    primeiro, os concluídos no fim (esmaecidos)."""
+    ag_by_nome = {ag["nome"]: ag for ag in ag_list}
+    cartoes = [
+        {"num": RETAGUARDA, "segmento": "Retaguarda", **_cartao(s, ag_by_nome[s.paciente.nome])}
+        for s in sessoes if s.poltrona == RETAGUARDA and s.paciente.nome in ag_by_nome
+    ]
+    return sorted(cartoes, key=lambda c: c["status"] == "livre")
 
 
 # ---------------------------------------------------------------------------
@@ -383,6 +419,11 @@ def _opcoes_poltrona() -> list:
     return [(n, scheduler.segmento(n)) for n in range(1, scheduler.N_POLTRONAS + 1)]
 
 
+def _opcoes_alocacao() -> list:
+    """Opções do seletor da triagem: a Retaguarda e as poltronas reais."""
+    return [(RETAGUARDA, "Retaguarda")] + _opcoes_poltrona()
+
+
 def _data_valida(data: Optional[str]) -> str:
     try:
         return str(date.fromisoformat(data)) if data else str(date.today())
@@ -402,7 +443,7 @@ async def agenda_get(request: Request):
         "pendentes":         sorted(_pendentes(ag_list), key=lambda a: (a.get("horario") is None, a.get("horario") or 0, a["nome"])),
         "situacao":          {s.paciente.nome: _situacao(ag_map_[s.paciente.nome]) for s in sessoes},
         "sobreposicoes":     _sobreposicoes(sessoes),
-        "opcoes_poltrona":   _opcoes_poltrona(),
+        "opcoes_poltrona":   _opcoes_alocacao(),
         "grupos":            GRUPOS_DROPDOWN,
         "labels":            PROTOCOLO_LABEL,
         "cor_label":         COR_LABEL,
@@ -482,8 +523,9 @@ async def adicionar(
 
 
 def _poltrona(v) -> Optional[int]:
+    """Número da poltrona do formulário; 0 é a Retaguarda."""
     v = (v or "").strip()
-    return int(v) if v.isdigit() and int(v) >= 1 else None
+    return int(v) if v.isdigit() else None
 
 
 @app.post("/alocar/{ag_id}")
@@ -496,8 +538,36 @@ async def alocar_post(
     h_min, pol = _hhmm(horario), _poltrona(poltrona)
     alocar(ag_id, h_min, pol)
     registrar_log("alocar", _usuario(request), agendamento_id=ag_id,
-                  detalhes=f"{_fmt(h_min) if h_min is not None else '—'} · poltrona {pol or '—'}")
+                  detalhes=f"{_fmt(h_min) if h_min is not None else '—'} · poltrona {_rotulo_poltrona(pol)}")
     return RedirectResponse("/", status_code=303)
+
+
+@app.post("/reverter/{ag_id}")
+async def reverter_sc_iv(request: Request, ag_id: int, poltrona: str = Form(...), next: str = Form("/painel")):
+    """SC → IV: o paciente sai da Retaguarda para uma poltrona real. A droga IV é
+    outra, então os registros da farmácia e da aplicação SC são apagados; o que
+    aconteceu fica na intercorrência e no log."""
+    destino = _poltrona(poltrona)
+    if destino is None or not (1 <= destino <= scheduler.N_POLTRONAS):
+        raise HTTPException(status_code=400, detail="Escolha uma poltrona real.")
+    ag = None
+    for a in get_dia(str(date.today())):
+        if a["ag_id"] == ag_id:
+            ag = a
+    if ag is None or not _na_retaguarda(ag):
+        raise HTTPException(status_code=400, detail="Paciente não está na Retaguarda hoje.")
+    evs = ag.get("eventos") or {}
+    alocar(ag_id, ag.get("horario"), destino)
+    for tipo in ("preparo", "pronto", "QT"):
+        desfazer_evento(ag_id, tipo)
+    texto = f"Revertido SC→IV: Retaguarda → poltrona {destino}"
+    if "QT" in evs:
+        texto += f"; aplicação SC às {evs['QT']}"
+    adicionar_intercorrencia(ag_id, texto)
+    farmacia = ", ".join(f"{k} {evs[k]}" for k in ("preparo", "pronto") if k in evs)
+    registrar_log("reverter_sc_iv", _usuario(request), agendamento_id=ag_id,
+                  detalhes=texto + (f"; farmácia: {farmacia}" if farmacia else ""))
+    return RedirectResponse(_destino(next, "/painel"), status_code=303)
 
 
 @app.post("/remover/{ag_id}")
@@ -531,8 +601,15 @@ async def painel_get(request: Request):
     ag_list, sessoes = _build_dia(hoje)
     poltronas = _montar_poltronas(ag_list, sessoes)
 
+    # Concluído na Retaguarda sai do Salão quando a próxima sessão é agendada,
+    # como a poltrona que fica livre depois da higienização
+    retaguarda = [c for c in _montar_retaguarda(ag_list, sessoes)
+                  if c["status"] != "livre" or not c["has_proxima"]]
+
     return templates.TemplateResponse(request, "painel.html", {
         "poltronas":      poltronas,
+        "retaguarda":     retaguarda,
+        "opcoes_poltrona": _opcoes_poltrona(),
         "n_sem_poltrona": len(_pendentes(ag_list)),
         "labels":         PROTOCOLO_LABEL,
         "status_label":   STATUS_LABEL,
@@ -549,9 +626,12 @@ async def farmacia_get(request: Request):
     hoje = str(date.today())
     ag_list, sessoes = _build_dia(hoje)
     poltronas = _montar_poltronas(ag_list, sessoes)
-    contagem = {k: sum(1 for p in poltronas if p["farmacia"] == k) for k in FARMACIA_LABEL}
+    retaguarda = [c for c in _montar_retaguarda(ag_list, sessoes) if c["status"] != "livre"]
+    contagem = {k: sum(1 for p in poltronas + retaguarda if p["farmacia"] == k) for k in FARMACIA_LABEL}
     return templates.TemplateResponse(request, "farmacia.html", {
         "poltronas":      poltronas,
+        "retaguarda":     retaguarda,
+        "fmt":            _fmt,
         "contagem":       contagem,
         "farmacia_label": FARMACIA_LABEL,
         "labels":         PROTOCOLO_LABEL,
@@ -694,7 +774,10 @@ def _esperando_agendamento() -> list:
     """Quem já fez a última sessão (antes de hoje, ou hoje com retirada registrada)
     e não tem outra marcada. Quem ainda vai fazer a sessão marcada não entra."""
     hoje = str(date.today())
-    retirados_hoje = {ag["paciente_id"] for ag in get_dia(hoje) if "retirada" in (ag.get("eventos") or {})}
+    retirados_hoje = {
+        ag["paciente_id"] for ag in get_dia(hoje)
+        if ("QT" if _na_retaguarda(ag) else "retirada") in (ag.get("eventos") or {})
+    }
     return [
         p for p in get_horizonte(3650)   # sem limite de prazo: ninguém fica esquecido
         if p["situacao"] == "aguardando"
@@ -776,13 +859,14 @@ def _mediana(valores: list) -> Optional[int]:
     return v[meio] if len(v) % 2 else round((v[meio - 1] + v[meio]) / 2)
 
 
-def _tempos_farmacia(ev: dict) -> dict:
-    """O que a farmácia marcou, em minutos: espera (punção → preparo), preparo
-    (preparo → pronto), total (punção → pronto) e droga parada (pronto → QT)."""
+def _tempos_farmacia(ev: dict, inicio: str = "punção") -> dict:
+    """O que a farmácia marcou, em minutos: espera (início → preparo), preparo
+    (preparo → pronto), total (início → pronto) e droga parada (pronto → QT).
+    O início é a punção; na Retaguarda, que não tem punção, é o horário marcado."""
     return {
-        "farm_espera":  _duracao(ev, "punção", "preparo", aceita_zero=True),
+        "farm_espera":  _duracao(ev, inicio, "preparo", aceita_zero=True),
         "farm_preparo": _duracao(ev, "preparo", "pronto", aceita_zero=True),
-        "farm_total":   _duracao(ev, "punção", "pronto", aceita_zero=True),
+        "farm_total":   _duracao(ev, inicio, "pronto", aceita_zero=True),
         "pronto_qt":    _duracao(ev, "pronto", "QT", aceita_zero=True),
     }
 
@@ -841,6 +925,25 @@ def _previsto_x_real_dia(data: str) -> list:
     for ag in get_dia(data):
         pac = _make_paciente(ag)
         ev  = ag.get("eventos") or {}
+        inicio_prev = _fmt(ag["horario"]) if ag.get("horario") is not None else None
+        if _na_retaguarda(ag):
+            # SC: sem punção, QT nem retirada — só a aplicação e a farmácia
+            farmacia = _tempos_farmacia({**ev, "início": inicio_prev}, inicio="início")
+            linhas.append({
+                "nome":     ag["nome"],
+                "protocolo": PROTOCOLO_LABEL.get(ag["protocolo"], ag["protocolo"]),
+                "poltrona": RETAGUARDA, "poltrona_txt": "Retaguarda", "retaguarda": True,
+                "inicio_prev": inicio_prev,
+                "puncao_real": None, "aplicacao": ev.get("QT"),
+                "preparo":  ev.get("preparo"),
+                "pronto":   ev.get("pronto"),
+                "atraso":   _dif(ag.get("horario"), _min(ev.get("QT"))),
+                "pun_p": None, "pun_r": None, "pun_d": None,
+                "qt_p":  None, "qt_r":  None, "qt_d":  None,
+                "tot_p": None, "tot_r": None, "tot_d": None,
+                **farmacia,
+            })
+            continue
         pun_p, qt_p = t_puncao(pac), pac.t_qt
         tot_p = pun_p + qt_p                    # mesma régua do real: punção → retirada
         pun_r = _duracao(ev, "punção", "QT")
@@ -849,9 +952,10 @@ def _previsto_x_real_dia(data: str) -> list:
         linhas.append({
             "nome":     ag["nome"],
             "protocolo": PROTOCOLO_LABEL.get(ag["protocolo"], ag["protocolo"]),
-            "poltrona": ag.get("poltrona"),
-            "inicio_prev": _fmt(ag["horario"]) if ag.get("horario") is not None else None,
-            "puncao_real": ev.get("punção"),
+            "poltrona": ag.get("poltrona"), "poltrona_txt": _rotulo_poltrona(ag.get("poltrona")),
+            "retaguarda": False,
+            "inicio_prev": inicio_prev,
+            "puncao_real": ev.get("punção"), "aplicacao": None,
             "preparo":  ev.get("preparo"),
             "pronto":   ev.get("pronto"),
             "atraso":   _dif(ag.get("horario"), _min(ev.get("punção"))),
@@ -902,10 +1006,11 @@ async def relatorio_csv(request: Request, data: str = Query(default=None)):
     w.writerow(["Agendados",    stats["agendados"]])
     w.writerow(["Walk-ins",     stats["walk_ins"]])
     w.writerow(["Concluídos",   stats["concluidos"]])
+    w.writerow(["Retaguarda (SC)", stats["retaguarda"]])
     w.writerow(["Intercorrências", len(stats["intercorrencias"])])
     w.writerow([])
     w.writerow(["ATENDIMENTOS DO DIA — PREVISTO × REAL (min; diferença positiva = demorou mais)"])
-    w.writerow(["Paciente", "Protocolo", "Poltrona", "Início previsto", "Punção real", "Atraso no início",
+    w.writerow(["Paciente", "Protocolo", "Poltrona", "Início previsto", "Punção real", "Aplicação SC", "Atraso no início",
                 "Punção → QT previsto", "Punção → QT real", "Punção → QT dif.",
                 "Farmácia: início do preparo", "Farmácia: QT pronto",
                 "Farmácia: espera (punção → preparo)", "Farmácia: preparo (preparo → pronto)",
@@ -913,14 +1018,15 @@ async def relatorio_csv(request: Request, data: str = Query(default=None)):
                 "QT previsto", "QT real", "QT dif.",
                 "Total previsto", "Total real", "Total dif."])
     for a in _previsto_x_real_dia(data):
-        w.writerow([a["nome"], a["protocolo"], a["poltrona"] or "", a["inicio_prev"] or "", a["puncao_real"] or "",
+        w.writerow([a["nome"], a["protocolo"], a["poltrona_txt"] if a["poltrona"] is not None else "",
+                    a["inicio_prev"] or "", a["puncao_real"] or "", a["aplicacao"] or "",
                     _vazio(a["atraso"]),
-                    a["pun_p"], _vazio(a["pun_r"]), _vazio(a["pun_d"]),
+                    _vazio(a["pun_p"]), _vazio(a["pun_r"]), _vazio(a["pun_d"]),
                     a["preparo"] or "", a["pronto"] or "",
                     _vazio(a["farm_espera"]), _vazio(a["farm_preparo"]),
                     _vazio(a["farm_total"]), _vazio(a["pronto_qt"]),
-                    a["qt_p"],  _vazio(a["qt_r"]),  _vazio(a["qt_d"]),
-                    a["tot_p"], _vazio(a["tot_r"]), _vazio(a["tot_d"])])
+                    _vazio(a["qt_p"]),  _vazio(a["qt_r"]),  _vazio(a["qt_d"]),
+                    _vazio(a["tot_p"]), _vazio(a["tot_r"]), _vazio(a["tot_d"])])
     w.writerow([])
     w.writerow(["TEMPOS POR PROTOCOLO — PREVISTO × REAL (todo o histórico, mediana em min)"])
     w.writerow(["Protocolo", "Punção → QT previsto", "Punção → QT real", "Punção n",

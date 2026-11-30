@@ -824,12 +824,19 @@ def get_relatorio_dia(data: str) -> dict:
             (data,)
         ).fetchone()[0]
 
+        # Concluído: retirada na poltrona; aplicação (evento QT) na Retaguarda (poltrona 0)
         concluidos = db.execute("""
             SELECT COUNT(DISTINCT a.id)
             FROM agendamentos a
-            JOIN eventos e ON e.agendamento_id = a.id AND e.tipo = 'retirada'
+            JOIN eventos e ON e.agendamento_id = a.id
+             AND e.tipo = CASE WHEN a.poltrona = 0 THEN 'QT' ELSE 'retirada' END
             WHERE a.data_sessao = ? AND a.status != 'cancelado'
         """, (data,)).fetchone()[0]
+
+        retaguarda = db.execute(
+            "SELECT COUNT(*) FROM agendamentos WHERE data_sessao=? AND status != 'cancelado' AND poltrona = 0",
+            (data,)
+        ).fetchone()[0]
 
         walk_ins = db.execute(
             "SELECT COUNT(*) FROM agendamentos WHERE data_sessao=? AND status='walk_in'",
@@ -848,6 +855,7 @@ def get_relatorio_dia(data: str) -> dict:
         return {
             "total":          total,
             "concluidos":     concluidos,
+            "retaguarda":     retaguarda,
             "walk_ins":       walk_ins,
             "agendados":      total - walk_ins,
             "intercorrencias": [{"nome": r["nome"], "texto": r["texto"]} for r in intercorrencias],
