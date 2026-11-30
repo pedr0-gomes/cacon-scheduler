@@ -225,3 +225,12 @@ A pedido da farmácia. **Nenhum dado se perde.**
 - **Relatório:** a coluna Pré-QT virou **Punção** (da punção até a QT) e entrou a coluna **Farmácia** (da punção até o pronto, com a espera e o preparo). Atendimentos antigos continuam no relatório.
 - **Parâmetros** ficou só com as poltronas e o tempo de saída. Os campos de capacidade e de tempos do algoritmo antigo saíram da tela.
 
+
+### Atualização de dezembro/2026 (Retaguarda) — o que muda para quem usa
+
+A pedido da farmácia. **Nenhum dado se perde** e o banco não muda.
+
+- **Retaguarda para medicação subcutânea (SC).** Em Hoje, no seletor de poltrona, há a opção **Retaguarda (SC, sem poltrona)**. Esses pacientes aparecem numa faixa embaixo da grade do Salão e da Farmácia e **não contam como poltrona ocupada**. Não é preciso criar nada nos Parâmetros.
+- **Fluxo SC:** a Farmácia marca Preparar → Pronto (sem esperar punção) e o Salão registra a **Aplicação**.
+- **Reverter para a veia:** no cartão da Retaguarda, **Mover para poltrona (IV)** leva o paciente para uma poltrona real. O preparo e a aplicação SC são apagados e ficam anotados como intercorrência.
+- **Relatório:** contagem própria da Retaguarda; a média por protocolo não a inclui.

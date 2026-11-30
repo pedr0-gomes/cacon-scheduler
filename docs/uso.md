@@ -92,6 +92,23 @@ A tela se atualiza sozinha a cada 30 segundos (menos quando a janela de uma polt
 
 ---
 
+## Retaguarda — medicação subcutânea (SC)
+
+Quem recebe medicação **subcutânea** não senta numa poltrona, mas ocupa a equipe e a farmácia. A **Retaguarda** registra esses pacientes **sem contar como poltrona ocupada**. Não tem limite de pacientes e não precisa ser criada nos Parâmetros: já vem pronta.
+
+1. **Em Hoje**, no lugar da poltrona, escolha **Retaguarda (SC, sem poltrona)**: em *Aguardando poltrona*, em **Alterar** ou no **+ Walk-in**. Nenhum protocolo vai para a Retaguarda sozinho; quem decide é a triagem
+2. **No Salão**, os pacientes da Retaguarda aparecem numa faixa embaixo da grade, com borda tracejada e "SC" no lugar do número. A contagem de poltronas ocupadas e livres não muda
+3. **Na Farmácia**, aparecem na mesma faixa, já em **Preparar** (não há punção: a espera conta do horário marcado). Preparar → Pronto, como nas poltronas; o Salão mostra o selo **SC pronto**
+4. **Toque no cartão** e use **Registrar Aplicação**. O paciente fica **Concluído**; a mesma janela agenda a próxima sessão. Depois de agendada, o cartão sai do Salão (continua no Relatório)
+
+**Reverter para a veia (SC → IV).** Se o paciente precisar de medicação na veia (reação, intolerância), abra o cartão dele no Salão, escolha a poltrona em **Mover para poltrona (IV)** e confirme. O sistema:
+
+- leva o paciente para a poltrona escolhida, em *Aguardando punção*, e ele segue o fluxo normal (Punção → QT → Retirada → Higienização);
+- apaga o preparo da farmácia e a aplicação SC, porque a droga da veia é outra e a farmácia prepara de novo;
+- anota a intercorrência "Revertido SC→IV", com a hora da aplicação SC, se houve; o que a farmácia tinha marcado fica na Auditoria.
+
+---
+
 ## Farmácia — preparar o QT
 
 1. Botão **Farmácia** (`/farmacia`), em qualquer navegador da rede local — não pede senha. É a mesma grade de poltronas do Salão
@@ -125,6 +142,8 @@ Escolha o dia no topo (abre no dia de hoje).
 | Farmácia | — (só o medido) | da punção até o **pronto**; embaixo, a **espera** (punção → início do preparo), o **preparo** (início → pronto) e **pronto → QT** (quanto o QT pronto esperou a enfermagem) |
 | QT | tempo de QT do protocolo | do registro de QT até o de retirada |
 | Total na poltrona | punção + QT | da punção até a retirada |
+
+Na **Retaguarda (SC)**, a linha mostra o horário marcado → a hora da aplicação, e a Farmácia conta do horário marcado até o pronto; punção, QT e total na poltrona não se aplicam. O resumo do topo conta à parte quantos passaram pela Retaguarda, e a média por protocolo não inclui a Retaguarda.
 
 Exemplo: total 4h00 → 5h00, **+60 min**; na mesma linha, punção **+30 min** mostra quanto desse atraso veio antes da QT. A coluna Farmácia ajuda a ver por quê: espera longa = fila na farmácia; pronto → QT longo = o QT pronto esperou a enfermagem. Etapa sem registro aparece como "não registrado".
 
@@ -171,7 +190,7 @@ A tela mostra quantos técnicos, enfermeiros e higienizadores estão disponívei
 
 ### Parâmetros
 
-Número de poltronas (SUS, convênio, hematologia) — é o que aparece para escolher em Hoje — e o tempo entre o fim da QT e a saída do paciente. Os tempos de punção e de QT ficam no cadastro de cada paciente. Valor diferente do padrão fica destacado em amarelo; **Restaurar padrões** volta esses campos ao padrão.
+Número de poltronas (SUS, convênio, hematologia) — é o que aparece para escolher em Hoje — e o tempo entre o fim da QT e a saída do paciente. A Retaguarda (SC) não entra aqui: já vem pronta, sem limite. Os tempos de punção e de QT ficam no cadastro de cada paciente. Valor diferente do padrão fica destacado em amarelo; **Restaurar padrões** volta esses campos ao padrão.
 
 Toda alteração em Configuração fica registrada na Auditoria.
 
