@@ -97,11 +97,13 @@ A tela se atualiza sozinha a cada 30 segundos (menos quando a janela de uma polt
 Quem recebe medicação **subcutânea** não senta numa poltrona, mas ocupa a equipe e a farmácia. A **Retaguarda** registra esses pacientes **sem contar como poltrona ocupada**. Não tem limite de pacientes e não precisa ser criada nos Parâmetros: já vem pronta.
 
 1. **Em Hoje**, no lugar da poltrona, escolha **Retaguarda (SC, sem poltrona)**: em *Aguardando poltrona*, em **Alterar** ou no **+ Walk-in**. Nenhum protocolo vai para a Retaguarda sozinho; quem decide é a triagem
-2. **No Salão**, os pacientes da Retaguarda aparecem numa faixa embaixo da grade, com borda tracejada e "SC" no lugar do número. A contagem de poltronas ocupadas e livres não muda
-3. **Na Farmácia**, aparecem na mesma faixa, já em **Preparar** (não há punção: a espera conta do horário marcado). Preparar → Pronto, como nas poltronas; o Salão mostra o selo **SC pronto**
-4. **Toque no cartão** e use **Registrar Aplicação**. O paciente fica **Concluído**; a mesma janela agenda a próxima sessão. Depois de agendada, o cartão sai do Salão (continua no Relatório)
+2. **No Salão**, a Retaguarda é a **poltrona R**, depois da última poltrona, com borda tracejada. Ela mostra quantos pacientes estão lá e os primeiros nomes, para todo mundo ver. A contagem de poltronas ocupadas e livres não muda
+3. **Toque na R:** com um paciente, abre direto a janela dele; com mais de um, abre a lista e você toca no nome
+4. **Na Farmácia**, a mesma poltrona R fica amarela quando alguém lá precisa de preparo (não há punção: a espera conta do horário marcado). Toque na R, escolha o paciente e marque Preparar → Pronto, como nas poltronas; no Salão a R mostra o selo **SC pronto**
+5. Na janela do paciente, use **Registrar Aplicação**. Ele fica **Concluído**; a mesma janela agenda a próxima sessão. Depois de agendada, ele sai da R (continua no Relatório)
+6. Na tela **Hoje**, a mini-grade "Poltronas agora" também mostra a R
 
-**Reverter para a veia (SC → IV).** Se o paciente precisar de medicação na veia (reação, intolerância), abra o cartão dele no Salão, escolha a poltrona em **Mover para poltrona (IV)** e confirme. O sistema:
+**Reverter para a veia (SC → IV).** Se o paciente precisar de medicação na veia (reação, intolerância), toque na R, abra a janela dele, escolha a poltrona em **Mover para poltrona (IV)** e confirme. O sistema:
 
 - leva o paciente para a poltrona escolhida, em *Aguardando punção*, e ele segue o fluxo normal (Punção → QT → Retirada → Higienização);
 - apaga o preparo da farmácia e a aplicação SC, porque a droga da veia é outra e a farmácia prepara de novo;

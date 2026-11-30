@@ -128,6 +128,15 @@
       {% endif %}
     </div>
     {% endfor %}
+    <div class="mini-pol retaguarda {{ 'chair-aguardando_aplicacao' if poltrona_r.n else 'chair-livre' }}" style="border-style:dashed;">
+      <div class="n">R</div>
+      {% if poltrona_r.n %}
+        <div class="nm">Retaguarda</div>
+        <div class="st">{{ poltrona_r.n }} · {{ poltrona_r.nomes }}</div>
+      {% else %}
+        <div class="st">retaguarda</div>
+      {% endif %}
+    </div>
   </div>
 </div>
 

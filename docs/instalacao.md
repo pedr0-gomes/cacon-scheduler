@@ -230,7 +230,7 @@ A pedido da farmácia. **Nenhum dado se perde.**
 
 A pedido da farmácia. **Nenhum dado se perde** e o banco não muda.
 
-- **Retaguarda para medicação subcutânea (SC).** Em Hoje, no seletor de poltrona, há a opção **Retaguarda (SC, sem poltrona)**. Esses pacientes aparecem numa faixa embaixo da grade do Salão e da Farmácia e **não contam como poltrona ocupada**. Não é preciso criar nada nos Parâmetros.
+- **Retaguarda para medicação subcutânea (SC).** Em Hoje, no seletor de poltrona, há a opção **Retaguarda (SC, sem poltrona)**. Esses pacientes ficam na **poltrona R**, que aparece na grade do Salão, da Farmácia e de Hoje e **não conta como poltrona ocupada**; tocar nela abre quem está lá. Não é preciso criar nada nos Parâmetros.
 - **Fluxo SC:** a Farmácia marca Preparar → Pronto (sem esperar punção) e o Salão registra a **Aplicação**.
-- **Reverter para a veia:** no cartão da Retaguarda, **Mover para poltrona (IV)** leva o paciente para uma poltrona real. O preparo e a aplicação SC são apagados e ficam anotados como intercorrência.
+- **Reverter para a veia:** na janela do paciente (pela poltrona R), **Mover para poltrona (IV)** leva o paciente para uma poltrona real. O preparo e a aplicação SC são apagados e ficam anotados como intercorrência.
 - **Relatório:** contagem própria da Retaguarda; a média por protocolo não a inclui.

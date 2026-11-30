@@ -32,7 +32,7 @@ Mais a **⚙ Configuração** (pacientes e os tempos de cada um, poltronas, esca
 2. **Hoje** — no dia, quem chega aparece em *Aguardando poltrona*; a triagem escolhe a poltrona. Walk-in entra pelo botão **+ Walk-in**.
 3. **Salão** — a cada etapa, o técnico ou enfermeiro toca na poltrona e registra. O horário é gravado na hora. A punção já inclui a pré-QT (o técnico faz as duas numa ação). Depois da retirada, a mesma janela agenda a próxima sessão.
 4. **Farmácia** — em até 30 segundos a punção aparece na tela da farmácia, que marca **Preparar** e depois **Pronto**; o Salão passa a mostrar o selo *QT pronto* na poltrona.
-   - **Medicação subcutânea** vai para a **Retaguarda**: uma faixa fora da grade, sem contar como poltrona ocupada, com Preparar → Pronto → Aplicação. Se o paciente precisar ir para a veia, um botão o move para uma poltrona real.
+   - **Medicação subcutânea** vai para a **Retaguarda**: a poltrona **R** da grade, que recebe vários pacientes e não conta como poltrona ocupada, com Preparar → Pronto → Aplicação. Se o paciente precisar ir para a veia, um botão o move para uma poltrona real.
 5. **Relatório** — no fim do dia, o tempo de cada paciente em cada etapa, com o desvio em relação ao previsto (ex.: previsto 4h, real 5h, dos quais +30 min entre a punção e a QT, 25 deles esperando a farmácia).
 
 Guia completo para os operadores: [`docs/uso.md`](docs/uso.md).

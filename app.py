@@ -385,6 +385,19 @@ def _montar_retaguarda(ag_list: list, sessoes: list) -> list:
     return sorted(cartoes, key=lambda c: c["status"] == "livre")
 
 
+def _poltrona_r(cartoes: list) -> dict:
+    """A poltrona R, que aparece na grade e resume quem está na Retaguarda.
+    Na farmácia vale o estado mais urgente: preparar > em preparo > pronto."""
+    ativos = [c for c in cartoes if c["status"] != "livre"]
+    estados = {c["farmacia"] for c in ativos}
+    return {
+        "n":        len(ativos),
+        "nomes":    ", ".join(c["sessao"].paciente.nome.split()[0] for c in ativos),
+        "pronto":   "pronto" in estados,
+        "farmacia": next((e for e in ("preparar", "em_preparo", "pronto") if e in estados), None),
+    }
+
+
 # ---------------------------------------------------------------------------
 # Login / Logout
 # ---------------------------------------------------------------------------
@@ -444,6 +457,7 @@ async def agenda_get(request: Request):
         "situacao":          {s.paciente.nome: _situacao(ag_map_[s.paciente.nome]) for s in sessoes},
         "sobreposicoes":     _sobreposicoes(sessoes),
         "opcoes_poltrona":   _opcoes_alocacao(),
+        "poltrona_r":        _poltrona_r(_montar_retaguarda(ag_list, sessoes)),
         "grupos":            GRUPOS_DROPDOWN,
         "labels":            PROTOCOLO_LABEL,
         "cor_label":         COR_LABEL,
@@ -601,7 +615,7 @@ async def painel_get(request: Request):
     ag_list, sessoes = _build_dia(hoje)
     poltronas = _montar_poltronas(ag_list, sessoes)
 
-    # Concluído na Retaguarda sai do Salão quando a próxima sessão é agendada,
+    # Concluído na Retaguarda sai da poltrona R quando a próxima sessão é agendada,
     # como a poltrona que fica livre depois da higienização
     retaguarda = [c for c in _montar_retaguarda(ag_list, sessoes)
                   if c["status"] != "livre" or not c["has_proxima"]]
@@ -609,6 +623,7 @@ async def painel_get(request: Request):
     return templates.TemplateResponse(request, "painel.html", {
         "poltronas":      poltronas,
         "retaguarda":     retaguarda,
+        "poltrona_r":     _poltrona_r(retaguarda),
         "opcoes_poltrona": _opcoes_poltrona(),
         "n_sem_poltrona": len(_pendentes(ag_list)),
         "labels":         PROTOCOLO_LABEL,
@@ -631,6 +646,7 @@ async def farmacia_get(request: Request):
     return templates.TemplateResponse(request, "farmacia.html", {
         "poltronas":      poltronas,
         "retaguarda":     retaguarda,
+        "poltrona_r":     _poltrona_r(retaguarda),
         "fmt":            _fmt,
         "contagem":       contagem,
         "farmacia_label": FARMACIA_LABEL,

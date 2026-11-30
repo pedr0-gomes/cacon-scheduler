@@ -13,11 +13,7 @@
 {% block content %}
 <style>
   /* Cartão da farmácia tem uma linha a mais (protocolo): no tablet, mais altura */
-  .painel-grid.com-retaguarda { grid-auto-rows: minmax(142px, calc((100vh - 340px) / 4 - 10px)); }
-  .painel-grid.retaguarda-grid { grid-auto-rows: 128px; }
-  @media (max-width: 1000px) {
-    .painel-grid, .painel-grid.com-retaguarda, .painel-grid.retaguarda-grid { grid-auto-rows: 160px; }
-  }
+  @media (max-width: 1000px) { .painel-grid { grid-auto-rows: 160px; } }
 </style>
 {# Estado da farmácia por poltrona: preparar → em preparo → pronto (só entre a punção e a QT) #}
 {% set ACAO = {
@@ -85,19 +81,41 @@
 </div>
 {% endmacro %}
 
-<div class="painel-grid{{ ' com-retaguarda' if retaguarda }}">
+{% set FARM_R = {'preparar': 'para preparar', 'em_preparo': 'em preparo', 'pronto': 'pronto'} %}
+<div class="painel-grid">
 {% for pol in poltronas %}{{ cartao(pol) }}{% endfor %}
+{# Poltrona R: a Retaguarda (SC), com a cor do caso mais urgente; tocar abre a lista #}
+<div id="poltrona-r" class="chair-card retaguarda {{ 'farm-' ~ poltrona_r.farmacia if poltrona_r.farmacia else 'farm-nada' }}"
+     onclick="abrirRetaguarda()">
+  <div class="chair-top">
+    <div class="chair-num">R</div>
+    {% if poltrona_r.n %}
+      <div class="chair-nome">Retaguarda</div>
+      <div class="chair-prot">{{ poltrona_r.n }} · {{ poltrona_r.nomes }}</div>
+      <div class="chair-status">{{ FARM_R.get(poltrona_r.farmacia, '') }}</div>
+    {% else %}
+      <div class="chair-status" style="font-weight:500;">retaguarda livre</div>
+    {% endif %}
+  </div>
+</div>
 </div>
 
-{% if retaguarda %}
-<div class="retaguarda-titulo">
-  <h2>Retaguarda</h2>
-  <span>medicação subcutânea, sem poltrona</span>
-</div>
-<div class="painel-grid retaguarda-grid">
+{# Cartões de cada paciente da Retaguarda: não aparecem; a janela da poltrona R abre cada um #}
+<div id="ret-cartoes" style="display:none;">
 {% for pol in retaguarda %}{{ cartao(pol) }}{% endfor %}
 </div>
-{% endif %}
+
+<div id="modal-ret" class="modal-overlay" style="display:none;" onclick="if(event.target===this)fecharRetaguarda()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Retaguarda (SC)</span>
+      <button class="modal-close" onclick="fecharRetaguarda()">×</button>
+    </div>
+    <p style="font-size:15px; color:#6b7280; margin:0 0 12px;">Medicação subcutânea, sem poltrona. Toque no paciente.</p>
+    <div id="ret-lista"></div>
+    <div id="ret-vazia" class="m-livre" style="display:none;">Ninguém na Retaguarda para preparar.</div>
+  </div>
+</div>
 
 <!-- Modal -->
 <div id="modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeModal()">
@@ -165,7 +183,29 @@ function openModal(el) {
 }
 
 function closeModal() { document.getElementById('modal').style.display = 'none'; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// Poltrona R: com um paciente, abre direto a janela dele; com mais, a lista
+const FARM_TXT = { preparar: 'Preparar', em_preparo: 'Em preparo', pronto: 'Pronto' };
+function abrirRetaguarda() {
+  const cartoes = [...document.querySelectorAll('#ret-cartoes .chair-card[data-ag-id]')];
+  if (cartoes.length === 1) { openModal(cartoes[0]); return; }
+  const lista = document.getElementById('ret-lista');
+  lista.innerHTML = '';
+  cartoes.forEach(c => {
+    const estado = c.className.match(/farm-(\w+)/)[1];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn-acao ret-item farm-' + estado;
+    b.innerHTML = `<strong>${c.dataset.nome.replace(/</g, '&lt;')}</strong><span>${c.dataset.protocolo.replace(/</g, '&lt;')} · ${FARM_TXT[estado] || ''}</span>`;
+    b.onclick = () => { fecharRetaguarda(); openModal(c); };
+    lista.appendChild(b);
+  });
+  document.getElementById('ret-vazia').style.display = cartoes.length ? 'none' : '';
+  document.getElementById('modal-ret').style.display = 'flex';
+}
+function fecharRetaguarda() { document.getElementById('modal-ret').style.display = 'none'; }
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); fecharRetaguarda(); } });
 
 // "há N min" desde a punção, nas poltronas para preparar
 function renderEspera() {
@@ -183,7 +223,8 @@ renderEspera();
 
 // Recarrega a cada 30 s para mostrar as punções novas (não com a janela aberta)
 setInterval(() => {
-  if (document.getElementById('modal').style.display === 'none') location.reload();
+  if (document.getElementById('modal').style.display === 'none'
+      && document.getElementById('modal-ret').style.display === 'none') location.reload();
 }, 30000);
 </script>
 {% endblock %}
